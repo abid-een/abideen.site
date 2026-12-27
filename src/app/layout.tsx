@@ -4,7 +4,7 @@ import "./globals.css";
 
 const title = "Syed Zain Ul Abideen Bukhari, Data Engineer";
 const description =
-  "Data engineer working with Python and SQL on data migration, pipelines, master data and query optimization. Open to roles in Riyadh and Jeddah.";
+  "Data engineer working with Python and SQL on data migration, pipelines, master data and query optimization.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://abideen.site"),

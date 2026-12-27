@@ -34,7 +34,7 @@ export default function Home() {
               ))}
             </h1>
             <div className="intro">
-              <p>I’m a data engineer working with Python and SQL, looking for my next role in Riyadh or Jeddah.</p>
+              <p>I’m a data engineer working with Python and SQL.</p>
               <a className="button" href="#contact">Get in touch</a>
             </div>
           </section>
@@ -123,8 +123,7 @@ export default function Home() {
       </main>
 
       <footer className="contact" id="contact">
-        <h2 data-reveal><Words>Hiring in Riyadh or Jeddah?</Words></h2>
-        <p className="lead">I can join from March 2027, and would need employer sponsorship.</p>
+        <h2 data-reveal><Words>Get in touch</Words></h2>
         <a className="mail" href={`mailto:${email}`}>{email}</a>
         <div className="links">
           <a href={linkedin}>LinkedIn</a>

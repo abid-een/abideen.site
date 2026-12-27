@@ -37,7 +37,7 @@ export function Portrait() {
       const t = still ? 9 : (now - start) / 1500;
       let moving = t < 1.5;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = "#f1f2ee";
+      ctx.fillStyle = "#f4f2ee";
       for (const p of dots) {
         let tx = 0;
         let ty = 0;

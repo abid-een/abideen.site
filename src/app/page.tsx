@@ -1,19 +1,20 @@
 import type { CSSProperties } from "react";
-import { DataField } from "@/components/DataField";
+import { Cover } from "@/components/Cover";
 import { Figure } from "@/components/Figure";
+import { LedgerSheets } from "@/components/LedgerSheets";
+import { PaymentBoard } from "@/components/PaymentBoard";
 import { Portrait } from "@/components/Portrait";
-import { Reveal } from "@/components/Reveal";
+import { ScrollEffects } from "@/components/ScrollEffects";
 import { Words } from "@/components/Words";
-import { earlier, education, email, github, lakehouse, linkedin, stages, work } from "@/lib/content";
-
-const name = ["Syed Zain", "Ul Abideen", "Bukhari"];
+import { earlier, education, email, github, lakehouse, layers, linkedin, work } from "@/lib/content";
 
 export default function Home() {
   return (
     <>
       <a className="skip" href="#work">Skip to work</a>
+      <LedgerSheets />
       <header className="nav">
-        <a href="#top">Abideen</a>
+        <a href="#top"><b>Abideen</b></a>
         <nav aria-label="Main">
           <a href="#work">Work</a>
           <a href="#project">Project</a>
@@ -23,33 +24,36 @@ export default function Home() {
       </header>
 
       <main id="top">
-        <div className="story">
-          <DataField />
-          <section className="hero" data-step>
-            <h1 aria-label={name.join(" ")}>
-              {name.map((line, i) => (
-                <span className="line" key={line} aria-hidden="true">
-                  <span style={{ "--i": i } as CSSProperties}>{line}</span>
-                </span>
-              ))}
-            </h1>
-            <div className="intro">
-              <p>I’m a data engineer working with Python and SQL, looking for my next role in Riyadh or Jeddah.</p>
-              <a className="button" href="#contact">Get in touch</a>
+        <section className="layers" data-layers>
+          <div className="pin">
+            <div className="intro" data-intro>
+              <h1><Words>Raw data in, answers out</Words></h1>
+              <p>
+                I’m Syed Zain Ul Abideen Bukhari, a data engineer working with Python and SQL. Open to roles in
+                Riyadh and Jeddah.
+              </p>
             </div>
-          </section>
-          {stages.map((stage) => (
-            <section className="stage" data-step key={stage.title}>
-              <div>
-                <h2>{stage.title}</h2>
-                <p>{stage.text}</p>
-              </div>
-            </section>
-          ))}
-        </div>
+            <div className="labels">
+              {layers.map((layer) => (
+                <div key={layer.name} data-label>
+                  <h2>{layer.name}</h2>
+                  <p>{layer.text}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="belief">
+          <p data-scrub>
+            <Words>
+              A report is only as good as the data under it. I move records out of old systems, clean them up and keep the queries fast, so people can trust the answer.
+            </Words>
+          </p>
+        </section>
 
         <section className="work" id="work">
-          <h2 data-reveal><Words>What I do with data at work</Words></h2>
+          <h2 data-reveal><Words>What I do at work</Words></h2>
           <ul>
             {work.map((item) => (
               <li key={item.title} data-reveal>
@@ -61,22 +65,30 @@ export default function Home() {
           </ul>
         </section>
 
-        <section className="project" id="project">
-          <p className="status">Building this from January 2027</p>
-          <h2 data-reveal><Words>Payments monitoring lakehouse</Words></h2>
-          <p className="lead" data-reveal>
-            A personal project that follows bank payments from the moment they arrive to the report that flags a
-            problem. It uses synthetic data, and the code will be public once it runs.
-          </p>
-          <ol className="flow" data-reveal>
-            {lakehouse.map((step, i) => (
-              <li key={step.name} style={{ "--i": i } as CSSProperties}>
-                <h3>{step.name}</h3>
-                <p>{step.text}</p>
-              </li>
-            ))}
-          </ol>
-          <p className="stack">Planned with PySpark, Delta Lake, Airflow and Azure Databricks</p>
+        <section className="project" id="project" data-steps={lakehouse.length} data-active="0">
+          <div className="pin">
+            <div className="title">
+              <h2>Payments monitoring lakehouse</h2>
+              <p>
+                My next project, starting January 2027 with PySpark, Delta Lake, Airflow and Azure Databricks. The
+                code will be public once it runs.
+              </p>
+            </div>
+            <ol className="index" aria-hidden="true">
+              {lakehouse.map((step, i) => (
+                <li key={step.name} data-step={i} className={i ? undefined : "on"}>{step.name}</li>
+              ))}
+            </ol>
+            <div className="steps">
+              {lakehouse.map((step, i) => (
+                <div key={step.name} data-step={i} className={i ? undefined : "on"}>
+                  <h3>{step.name}</h3>
+                  <p>{step.text}</p>
+                </div>
+              ))}
+            </div>
+            <PaymentBoard />
+          </div>
         </section>
 
         <section className="earlier" aria-labelledby="earlier">
@@ -85,9 +97,9 @@ export default function Home() {
             {earlier.map((item) => (
               <li key={item.title} data-reveal>
                 <a href={item.href}>
+                  <Cover kind={item.cover} />
                   <h3>{item.title}</h3>
                   <p>{item.text}</p>
-                  <span>View code</span>
                 </a>
               </li>
             ))}
@@ -122,17 +134,19 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="contact" id="contact">
-        <h2 data-reveal><Words>Hiring in Riyadh or Jeddah?</Words></h2>
-        <p className="lead">I can join from March 2027, and would need employer sponsorship.</p>
-        <a className="mail" href={`mailto:${email}`}>{email}</a>
+      <footer className="contact" id="contact" data-gather>
+        <div>
+          <h2 data-reveal><Words>Hiring in Riyadh or Jeddah?</Words></h2>
+          <p className="lead">I can join from March 2027, and would need employer sponsorship.</p>
+          <a className="mail" href={`mailto:${email}`}>{email}</a>
+        </div>
         <div className="links">
           <a href={linkedin}>LinkedIn</a>
           <a href={github}>GitHub</a>
-          <a href="#top">Back to top</a>
+          <a href="#top" style={{ marginLeft: "auto" } as CSSProperties}>Back to top</a>
         </div>
       </footer>
-      <Reveal />
+      <ScrollEffects />
     </>
   );
 }

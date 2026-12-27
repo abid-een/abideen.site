@@ -2,23 +2,10 @@ export const email = "syedz4inbukhari@gmail.com";
 export const linkedin = "https://www.linkedin.com/in/abid-een";
 export const github = "https://github.com/abid-een";
 
-export const stages = [
-  {
-    title: "It starts as a mess",
-    text: "Exports, old systems, spreadsheets. The same customer three times, and dates in four formats.",
-  },
-  {
-    title: "Then it gets checked",
-    text: "Records run through a Python pipeline. The ones that fail a rule go to a side queue, where someone can look at them.",
-  },
-  {
-    title: "It gets a shape",
-    text: "Clean records settle into tables that join properly, with one trusted version of each customer.",
-  },
-  {
-    title: "And it answers questions",
-    text: "Now a query comes back quickly, and the number on the report is one people can trust.",
-  },
+export const layers = [
+  { name: "Gold", text: "Tables a business can ask questions of" },
+  { name: "Silver", text: "Checked, cleaned and joined" },
+  { name: "Bronze", text: "Raw records, exactly as they arrived" },
 ];
 
 export type FigureKind = "migrate" | "pipeline" | "merge" | "query";
@@ -47,19 +34,33 @@ export const work: { kind: FigureKind; title: string; text: string }[] = [
 ];
 
 export const lakehouse = [
-  { name: "Kafka", text: "Synthetic bank payments arrive as a stream" },
-  { name: "Bronze", text: "Every record is kept exactly as it came" },
-  { name: "Silver", text: "Duplicates removed, account numbers masked" },
-  { name: "Gold", text: "Tables built for fast analysis" },
+  {
+    name: "Stream",
+    text: "Synthetic bank payments arrive one by one through Kafka, the way real ones would.",
+  },
+  {
+    name: "Bronze",
+    text: "Every record is saved exactly as it came, so nothing is lost and any step can be run again.",
+  },
+  {
+    name: "Silver",
+    text: "Duplicates come out, account numbers are masked, and bad records wait in a side queue.",
+  },
+  {
+    name: "Gold",
+    text: "What’s left becomes tables that show which payments are late, failing or unusual.",
+  },
 ];
 
-export const earlier = [
+export const earlier: { cover: "forecast" | "ratings"; title: string; text: string; href: string }[] = [
   {
+    cover: "forecast",
     title: "Walmart sales forecasting",
     text: "6,435 weekly sales records from 45 stores, with a 12-week SARIMA forecast",
     href: "https://github.com/abid-een/Walmart-Sales-Prediction",
   },
   {
+    cover: "ratings",
     title: "Netflix recommendations",
     text: "24 million ratings cleaned with pandas, then an SVD model trained on a sample of 100,000",
     href: "https://github.com/abid-een/Netflix-Recommendation-System",

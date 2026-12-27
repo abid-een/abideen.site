@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource-variable/archivo/standard.css";
+import "@fontsource-variable/geologica/wght.css";
 import "./globals.css";
 
 const title = "Syed Zain Ul Abideen Bukhari, Data Engineer";
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title, description, images: ["/og.png"] },
 };
 
-export const viewport: Viewport = { themeColor: "#0b0b0c" };
+export const viewport: Viewport = { themeColor: "#08090b" };
 
 export default function RootLayout({
   children,

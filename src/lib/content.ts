@@ -2,10 +2,23 @@ export const email = "syedz4inbukhari@gmail.com";
 export const linkedin = "https://www.linkedin.com/in/abid-een";
 export const github = "https://github.com/abid-een";
 
-export const layers = [
-  { name: "Gold", text: "Tables a business can ask questions of" },
-  { name: "Silver", text: "Checked, cleaned and joined" },
-  { name: "Bronze", text: "Raw records, exactly as they arrived" },
+export const industries = [
+  {
+    name: "Healthcare",
+    text: "Patient records that have to match, because every visit adds another one.",
+  },
+  {
+    name: "Logistics",
+    text: "Fleets send data from the road all day. It helps once it’s in one place and in order.",
+  },
+  {
+    name: "Manufacturing",
+    text: "Orders, parts and finished goods, counted the same way from the first station to the last.",
+  },
+  {
+    name: "Fintech",
+    text: "Payments and balances, where every figure has to trace back to a transaction.",
+  },
 ];
 
 export type FigureKind = "migrate" | "pipeline" | "merge" | "query";

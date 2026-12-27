@@ -1,4 +1,4 @@
-/* Bronze, silver and gold on black, with one light section. */
+/* A dark page with one light section. */
 :root {
   --dark: #08090b;
   --panel: #131417;
@@ -50,24 +50,19 @@ h3 { font-size: clamp(21px, 1.9vw, 32px); letter-spacing: -0.03em; line-height: 
 .nav nav a { color: var(--soft); font-weight: 500; transition: color 0.3s; }
 .nav nav a:hover { color: var(--gold); }
 
-.sheets { position: fixed; z-index: 0; inset: 0; width: 100%; height: 100vh; height: 100lvh; pointer-events: none; }
+.scene { position: fixed; z-index: 0; inset: 0; width: 100%; height: 100vh; height: 100lvh; pointer-events: none; }
 main, .contact { position: relative; z-index: 1; }
 .pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
 
-.layers { height: 380vh; }
-.intro { position: absolute; inset: 15vh var(--gutter) auto; text-align: center; }
+.journey { height: 640vh; }
+.intro { position: absolute; inset: 14vh var(--gutter) auto; text-align: center; }
 .intro p { margin: 22px auto 0; max-width: 34em; color: var(--soft); font-size: clamp(16px, 1.3vw, 21px); animation: rise 1.4s 0.7s var(--ease) both; }
 .intro .word > span { animation: rise 1.3s var(--ease) both; animation-delay: calc(var(--i) * 0.09s + 0.15s); }
 @keyframes rise { from { opacity: 0; filter: blur(16px); transform: translateY(0.5em); } }
-.labels > div { position: absolute; top: 0; right: var(--gutter); width: min(34vw, 460px); opacity: 0; transform: translateY(var(--y, 0)) translateY(-50%); }
-.labels p { color: var(--soft); margin-top: 6px; }
-.labels h2 { font-size: clamp(26px, 3vw, 52px); }
-.labels > :nth-child(1) h2 { color: var(--gold); }
-.labels > :nth-child(2) h2 { color: var(--silver); }
-.labels > :nth-child(3) h2 { color: #dc8650; }
-.flat { height: auto; }
-.flat .labels > div { position: static; opacity: 1; transform: none; margin: 24px var(--gutter); width: auto; }
-.flat .pin, .flat .intro { position: static; height: auto; overflow: visible; }
+.intro h1 { max-width: 13.5em; margin-inline: auto; font-size: clamp(38px, min(5.4vw, 10vh), 104px); }
+.caption { position: absolute; inset: 72svh var(--gutter) auto; display: grid; grid-template-columns: 1.4fr 1fr; gap: 12px 48px; align-items: center; opacity: 0; }
+.caption h2 { font-size: clamp(44px, min(7.4vw, 14vh), 140px); letter-spacing: -0.055em; }
+.caption p { font-size: clamp(17px, 1.5vw, 25px); color: #d8d4cc; max-width: 25em; text-wrap: pretty; }
 .flat .intro { padding: 16vh var(--gutter) 60px; }
 
 .word { display: inline-block; }
@@ -206,10 +201,6 @@ p.armed:not(.shown), li.armed:not(.shown), dl.armed:not(.shown) { opacity: 0; tr
   .figure { grid-row: 1 / 3; grid-column: 2; }
 }
 @media (max-width: 760px), (max-aspect-ratio: 1) {
-  .labels { position: absolute; inset: auto var(--gutter) 5vh; display: grid; gap: 12px; }
-  .labels > div { position: static; width: auto; transform: none; display: grid; grid-template-columns: 5em 1fr; gap: 14px; align-items: baseline; }
-  .labels h2 { font-size: 24px; }
-  .labels p { margin: 0; }
   .project .pin { grid-template: auto minmax(0, 1fr) auto / 1fr; padding: 84px var(--gutter) 28px; gap: 20px; }
   .title { grid-template-columns: 1fr; padding-bottom: 18px; }
   .index { display: none; }
@@ -217,6 +208,7 @@ p.armed:not(.shown), li.armed:not(.shown), dl.armed:not(.shown) { opacity: 0; tr
   .steps { grid-row: 3; min-height: 210px; align-items: start; }
 }
 @media (max-width: 760px) {
+  .caption { inset-block-start: 62svh; grid-template-columns: 1fr; }
   .nav { font-size: 15px; }
   .work li { grid-template-columns: 1fr; }
   .work li p, .figure { grid-row: auto; grid-column: auto; }

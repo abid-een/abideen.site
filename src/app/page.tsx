@@ -1,18 +1,18 @@
 import type { CSSProperties } from "react";
 import { Cover } from "@/components/Cover";
 import { Figure } from "@/components/Figure";
-import { LedgerSheets } from "@/components/LedgerSheets";
+import { Journey } from "@/components/Journey";
 import { PaymentBoard } from "@/components/PaymentBoard";
 import { Portrait } from "@/components/Portrait";
 import { ScrollEffects } from "@/components/ScrollEffects";
 import { Words } from "@/components/Words";
-import { earlier, education, email, github, lakehouse, layers, linkedin, work } from "@/lib/content";
+import { earlier, education, email, github, industries, lakehouse, linkedin, work } from "@/lib/content";
 
 export default function Home() {
   return (
     <>
       <a className="skip" href="#work">Skip to work</a>
-      <LedgerSheets />
+      <Journey />
       <header className="nav">
         <a href="#top"><b>Abideen</b></a>
         <nav aria-label="Main">
@@ -24,23 +24,21 @@ export default function Home() {
       </header>
 
       <main id="top">
-        <section className="layers" data-layers>
+        <section className="journey" data-journey>
           <div className="pin">
             <div className="intro" data-intro>
-              <h1><Words>Raw data in, answers out</Words></h1>
+              <h1><Words>Data engineering for hospitals, fleets, factories and finance</Words></h1>
               <p>
-                I’m Syed Zain Ul Abideen Bukhari, a data engineer working with Python and SQL. Open to roles in
-                Riyadh and Jeddah.
+                I’m Syed Zain Ul Abideen Bukhari. I use Python and SQL to move, clean and connect the records these
+                industries run on.
               </p>
             </div>
-            <div className="labels">
-              {layers.map((layer) => (
-                <div key={layer.name} data-label>
-                  <h2>{layer.name}</h2>
-                  <p>{layer.text}</p>
-                </div>
-              ))}
-            </div>
+            {industries.map((industry) => (
+              <div className="caption" key={industry.name} data-caption>
+                <h2>{industry.name}</h2>
+                <p>{industry.text}</p>
+              </div>
+            ))}
           </div>
         </section>
 
@@ -134,10 +132,9 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="contact" id="contact" data-gather>
+      <footer className="contact" id="contact" data-finale>
         <div>
-          <h2 data-reveal><Words>Hiring in Riyadh or Jeddah?</Words></h2>
-          <p className="lead">I can join from March 2027, and would need employer sponsorship.</p>
+          <h2 data-reveal><Words>Get in touch</Words></h2>
           <a className="mail" href={`mailto:${email}`}>{email}</a>
         </div>
         <div className="links">

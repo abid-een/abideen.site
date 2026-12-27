@@ -6,7 +6,7 @@ import { workPreviews } from "@/lib/site";
 export const metadata: Metadata = {
   title: "Work | abideen.site",
   description:
-    "Case study index showing technical decisions, implementation approach, and measurable outcomes.",
+    "Data projects by Syed Zain Ul Abideen Bukhari, with code on GitHub.",
 };
 
 export default function WorkPage() {
@@ -15,8 +15,8 @@ export default function WorkPage() {
       <MotionSection delay={0.05}>
         <SectionHeading
           eyebrow="Work"
-          title="Case studies with measurable outcomes."
-          description="Each project highlights challenge, implementation approach, and business impact."
+          title="Data projects in Python."
+          description="What each project does and how it was built, with the code on GitHub."
         />
       </MotionSection>
 

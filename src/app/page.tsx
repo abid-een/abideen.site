@@ -36,8 +36,8 @@ function WorkPreviewSection() {
         title="Projects that demonstrate engineering depth and delivery impact."
         description="A quick view of problems solved, decisions made, and outcomes delivered."
       />
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
-        {workPreviews.slice(0, 3).map((work) => (
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+        {workPreviews.map((work) => (
           <Card
             key={work.title}
             title={work.title}

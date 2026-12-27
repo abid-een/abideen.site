@@ -47,27 +47,6 @@ export const workPreviews: WorkPreview[] = [
     outcome: "Trained an SVD recommendation model on a sample of 100,000 ratings.",
     href: "https://github.com/abid-een/Netflix-Recommendation-System",
   },
-  {
-    title: "Retail Management OS",
-    summary:
-      "Transitioned manual retail operations to a relational system with attribute-based inventory tracking.",
-    outcome: "Increased reporting accuracy by 35% through robust data modeling and SQL design.",
-    href: "/work",
-  },
-  {
-    title: "Market Intelligence Dashboard",
-    summary:
-      "Designed a high-performance analytics interface to calculate and visualize complex financial Greeks from real-time data.",
-    outcome: "Optimized client-side execution to minimize data-stream latency for option chains.",
-    href: "/work",
-  },
-  {
-    title: "Automated Compliance Engine",
-    summary:
-      "Engineered a WhatsApp-integrated billing solution utilizing linked-device protocols.",
-    outcome: "Reduced manual documentation time by 80% for retail floor staff.",
-    href: "/work",
-  },
 ];
 
 export const servicePillars: ServicePillar[] = [

@@ -57,11 +57,11 @@ export default function AboutPage() {
           <div className="space-y-4">
             <div>
               <p className="font-medium">Master of Computer Applications (MCA)</p>
-              <p className="text-sm text-white/55">Graduated 2024</p>
+              <p className="text-sm text-white/55">Sharnbasva University, August 2024</p>
             </div>
             <div>
               <p className="font-medium">Bachelor of Commerce (B.Com)</p>
-              <p className="text-sm text-white/55">Graduated 2022</p>
+              <p className="text-sm text-white/55">Gulbarga University, November 2022</p>
             </div>
             <div>
               <p className="font-medium">Postgraduate Executive Certificate in Data Science and AI</p>

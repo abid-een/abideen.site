@@ -1,18 +1,18 @@
 import type { CSSProperties } from "react";
 import { Cover } from "@/components/Cover";
 import { Figure } from "@/components/Figure";
-import { Journey } from "@/components/Journey";
-import { PaymentBoard } from "@/components/PaymentBoard";
 import { Portrait } from "@/components/Portrait";
 import { ScrollEffects } from "@/components/ScrollEffects";
+import { Stage } from "@/components/Stage";
 import { Words } from "@/components/Words";
+import { GROUPS } from "@/lib/coins";
 import { earlier, education, email, github, industries, lakehouse, linkedin, work } from "@/lib/content";
 
 export default function Home() {
   return (
     <>
       <a className="skip" href="#work">Skip to work</a>
-      <Journey />
+      <Stage />
       <header className="nav">
         <a href="#top"><b>Abideen</b></a>
         <nav aria-label="Main">
@@ -85,7 +85,12 @@ export default function Home() {
                 </div>
               ))}
             </div>
-            <PaymentBoard />
+            <div className="groups" aria-hidden="true">
+              {GROUPS.map((group) => (
+                <p key={group.name} data-group>{group.name} <b>{group.count}</b></p>
+              ))}
+            </div>
+            <p className="sample">Each coin is one made-up payment</p>
           </div>
         </section>
 

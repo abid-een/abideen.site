@@ -34,17 +34,31 @@ export const navItems: NavItem[] = [
 
 export const workPreviews: WorkPreview[] = [
   {
-    title: "Market Intelligence Dashboard",
+    title: "Walmart Sales Forecasting",
     summary:
-      "Designed a high-performance analytics interface to calculate and visualize complex financial Greeks from real-time data.",
-    outcome: "Optimized client-side execution to minimize data-stream latency for option chains.",
-    href: "/work",
+      "Analyzed 6,435 weekly sales records from 45 Walmart stores in Python.",
+    outcome: "Forecast the next 12 weeks of sales with a SARIMA model.",
+    href: "https://github.com/abid-een/Walmart-Sales-Prediction",
+  },
+  {
+    title: "Netflix Recommendation Engine",
+    summary:
+      "Cleaned and filtered 24 million movie ratings with pandas.",
+    outcome: "Trained an SVD recommendation model on a sample of 100,000 ratings.",
+    href: "https://github.com/abid-een/Netflix-Recommendation-System",
   },
   {
     title: "Retail Management OS",
     summary:
       "Transitioned manual retail operations to a relational system with attribute-based inventory tracking.",
     outcome: "Increased reporting accuracy by 35% through robust data modeling and SQL design.",
+    href: "/work",
+  },
+  {
+    title: "Market Intelligence Dashboard",
+    summary:
+      "Designed a high-performance analytics interface to calculate and visualize complex financial Greeks from real-time data.",
+    outcome: "Optimized client-side execution to minimize data-stream latency for option chains.",
     href: "/work",
   },
   {
@@ -58,19 +72,19 @@ export const workPreviews: WorkPreview[] = [
 
 export const servicePillars: ServicePillar[] = [
   {
-    title: "Full-Stack Development",
+    title: "Data Pipelines and Migration",
     description:
-      "Specializing in React, Node.js, and TypeScript to build scalable architectural solutions.",
+      "Building data pipelines in Python and writing scripts that move data between business systems.",
   },
   {
-    title: "Fintech & Analytics",
+    title: "SQL and Master Data",
     description:
-      "Architecting engines for NSE option chains, Greeks calculation, and real-time data processing.",
+      "Optimizing MySQL queries and managing master data such as customer records.",
   },
   {
-    title: "Automated Compliance",
+    title: "Software Development",
     description:
-      "Developing GST-compliant SaaS and direct filing engines to streamline high-volume tax compliance.",
+      "Building web applications with TypeScript, React and Node.js.",
   },
 ];
 

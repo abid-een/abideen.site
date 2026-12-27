@@ -37,7 +37,7 @@ function WorkPreviewSection() {
         description="A quick view of problems solved, decisions made, and outcomes delivered."
       />
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
-        {workPreviews.map((work) => (
+        {workPreviews.slice(0, 3).map((work) => (
           <Card
             key={work.title}
             title={work.title}
@@ -63,7 +63,7 @@ function CapabilitySnapshot() {
     <MotionSection className="space-y-6" delay={0.16}>
       <SectionHeading
         eyebrow="Capabilities"
-        title="Core strengths I bring to engineering teams."
+        title="Core strengths I bring to data teams."
       />
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
         {servicePillars.map((pillar) => (
@@ -71,28 +71,6 @@ function CapabilitySnapshot() {
             <h3 className="text-xl font-medium tracking-tight">{pillar.title}</h3>
             <p className="mt-3 text-white/70 leading-relaxed">{pillar.description}</p>
           </article>
-        ))}
-      </div>
-    </MotionSection>
-  );
-}
-
-function ProofStrip() {
-  const metrics = [
-    { label: "Code Accuracy Improvement", value: "35%" },
-    { label: "Documentation Efficiency", value: "80%" },
-  ];
-
-  return (
-    <MotionSection className="surface-panel" delay={0.2}>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-        {metrics.map((metric) => (
-          <div key={metric.label} className="space-y-1">
-            <p className="mono text-[11px] uppercase tracking-[0.16em] text-white/55">
-              {metric.label}
-            </p>
-            <p className="text-3xl font-semibold tracking-tight">{metric.value}</p>
-          </div>
         ))}
       </div>
     </MotionSection>
@@ -121,7 +99,6 @@ export default function Home() {
       <RecruiterHero />
       <WorkPreviewSection />
       <CapabilitySnapshot />
-      <ProofStrip />
       <FinalCta />
     </>
   );

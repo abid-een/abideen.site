@@ -6,7 +6,7 @@ import { servicePillars } from "@/lib/site";
 export const metadata: Metadata = {
   title: "Capabilities | abideen.site",
   description:
-    "Technical capabilities relevant to software engineering roles across product and platform teams.",
+    "Technical capabilities relevant to data engineering roles.",
 };
 
 export default function ServicesPage() {
@@ -15,8 +15,8 @@ export default function ServicesPage() {
       <MotionSection delay={0.05}>
         <SectionHeading
           eyebrow="Capabilities"
-          title="Technical strengths I bring to engineering teams."
-          description="A concise view of the practical skills I apply in full-time software engineering roles."
+          title="Technical strengths I bring to data teams."
+          description="A concise view of the practical skills I apply in data engineering work."
         />
       </MotionSection>
 

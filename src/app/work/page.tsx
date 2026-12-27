@@ -41,6 +41,11 @@ export default function WorkPage() {
                 {work.outcome}
               </li>
             </ul>
+            {work.href.startsWith("https://") && (
+              <a href={work.href} className="mono text-[11px] text-white/80 hover:underline">
+                View code on GitHub →
+              </a>
+            )}
           </article>
         ))}
       </MotionSection>

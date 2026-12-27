@@ -25,7 +25,7 @@ export default function AboutPage() {
             Professional Summary
           </h3>
           <p className="text-white/72 leading-relaxed">
-            Data Engineer with over 4 years of experience in data migration, Python
+            Data Engineer working on data migration, Python
             data pipelines, master data management and SQL query optimization, in a
             role that also includes software development.
           </p>
@@ -48,7 +48,7 @@ export default function AboutPage() {
           <div className="space-y-4">
             <div>
               <p className="font-medium">Data Engineer</p>
-              <p className="text-sm text-white/55">Audenberg Technologies LLP • May 2022-Present</p>
+              <p className="text-sm text-white/55">Audenberg Technologies LLP</p>
             </div>
           </div>
         </article>

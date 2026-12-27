@@ -14,7 +14,7 @@ function RecruiterHero() {
         I move, manage and query business data with Python and SQL.
       </h1>
       <p className="text-white/72 max-w-2xl text-base sm:text-lg leading-relaxed">
-        Data Engineer with over 4 years of experience in data migration, data pipelines and SQL query optimization.
+        Data Engineer working on data migration, data pipelines and SQL query optimization.
       </p>
       <div className="flex flex-wrap items-center gap-3">
         <Link href="/work" className="btn-primary">
@@ -79,14 +79,13 @@ function CapabilitySnapshot() {
 
 function ProofStrip() {
   const metrics = [
-    { label: "Experience", value: "4+ Years" },
     { label: "Code Accuracy Improvement", value: "35%" },
     { label: "Documentation Efficiency", value: "80%" },
   ];
 
   return (
     <MotionSection className="surface-panel" delay={0.2}>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
         {metrics.map((metric) => (
           <div key={metric.label} className="space-y-1">
             <p className="mono text-[11px] uppercase tracking-[0.16em] text-white/55">

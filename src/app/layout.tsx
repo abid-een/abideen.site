@@ -1,33 +1,27 @@
-import type { Metadata } from "next";
-import { GeistSans, GeistMono } from "geist/font";
-import { SiteFooter } from "@/components/SiteFooter";
-import { SiteHeader } from "@/components/SiteHeader";
+import type { Metadata, Viewport } from "next";
+import "@fontsource-variable/archivo/standard.css";
 import "./globals.css";
 
-const geistSans = GeistSans;
-const geistMono = GeistMono;
+const title = "Syed Zain Ul Abideen Bukhari, Data Engineer";
+const description =
+  "Data engineer working with Python and SQL on data migration, pipelines, master data and query optimization. Open to roles in Riyadh and Jeddah.";
 
 export const metadata: Metadata = {
-  title: "Syed Zain Ul Abideen Bukhari — Data Engineer",
-  description:
-    "Portfolio of Syed Zain Ul Abideen Bukhari, a Data Engineer working on data migration, data pipelines and SQL.",
+  metadataBase: new URL("https://abideen.site"),
+  title,
+  description,
+  openGraph: { title, description, url: "/", images: ["/og.png"], type: "website" },
+  twitter: { card: "summary_large_image", title, description, images: ["/og.png"] },
 };
+
+export const viewport: Viewport = { themeColor: "#0b0b0c" };
 
 export default function RootLayout({
   children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+}: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="shell-container">
-        <SiteHeader />
-        <main className="shell-inner">{children}</main>
-        <SiteFooter />
-      </body>
+    <html lang="en">
+      <body>{children}</body>
     </html>
   );
 }

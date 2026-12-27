@@ -8,10 +8,10 @@ export function SiteFooter() {
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
           <div>
             <p className="text-xl font-semibold tracking-tight">
-              Available for full-time software engineering roles.
+              Available for full-time data engineering roles.
             </p>
             <p className="text-white/65 mt-2">
-              Focused on frontend, backend, and product execution with measurable impact.
+              Focused on data migration, data pipelines and SQL.
             </p>
           </div>
           <Link

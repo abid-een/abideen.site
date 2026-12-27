@@ -8,13 +8,13 @@ function RecruiterHero() {
   return (
     <MotionSection className="space-y-6 sm:space-y-8" delay={0.04}>
       <p className="mono text-[11px] uppercase tracking-[0.18em] text-white/60">
-        Software Engineer Portfolio
+        Data Engineer Portfolio
       </p>
       <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-semibold tracking-tight max-w-4xl leading-[1.05]">
-        I build high-performance fintech and compliance systems that scale.
+        I move, manage and query business data with Python and SQL.
       </h1>
       <p className="text-white/72 max-w-2xl text-base sm:text-lg leading-relaxed">
-        Full-Stack Developer with 1.5+ years of experience specializing in React, Node.js, and automated architectural solutions.
+        Data Engineer with over 4 years of experience in data migration, data pipelines and SQL query optimization.
       </p>
       <div className="flex flex-wrap items-center gap-3">
         <Link href="/work" className="btn-primary">
@@ -79,7 +79,7 @@ function CapabilitySnapshot() {
 
 function ProofStrip() {
   const metrics = [
-    { label: "Experience", value: "1.5+ Years" },
+    { label: "Experience", value: "4+ Years" },
     { label: "Code Accuracy Improvement", value: "35%" },
     { label: "Documentation Efficiency", value: "80%" },
   ];
@@ -107,7 +107,7 @@ function FinalCta() {
         Next Step
       </p>
       <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight max-w-2xl">
-        Open to software engineering opportunities with product-focused teams.
+        Open to data engineering roles in Riyadh and Jeddah.
       </h2>
       <Link href="/contact" className="btn-primary">
         Get in Touch

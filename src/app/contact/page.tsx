@@ -6,7 +6,7 @@ import { SectionHeading } from "@/components/SectionHeading";
 export const metadata: Metadata = {
   title: "Contact | abideen.site",
   description:
-    "Contact details for recruiters and hiring teams interested in software engineering opportunities.",
+    "Contact details for recruiters and hiring teams interested in data engineering opportunities.",
 };
 
 export default function ContactPage() {
@@ -15,7 +15,7 @@ export default function ContactPage() {
       <MotionSection delay={0.05} className="space-y-6">
         <SectionHeading
           eyebrow="Contact"
-          title="Open to software engineering opportunities."
+          title="Open to data engineering opportunities."
           description="Recruiters and hiring managers can reach out directly to discuss role fit, experience, and availability."
         />
       </MotionSection>

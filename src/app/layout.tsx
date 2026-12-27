@@ -8,9 +8,9 @@ const geistSans = GeistSans;
 const geistMono = GeistMono;
 
 export const metadata: Metadata = {
-  title: "Syed Zain Ul Abideen Bukhari — Software Engineer",
+  title: "Syed Zain Ul Abideen Bukhari — Data Engineer",
   description:
-    "Portfolio of Syed Zain Ul Abideen Bukhari, a Software Engineer specializing in Fintech and Automated Compliance systems.",
+    "Portfolio of Syed Zain Ul Abideen Bukhari, a Data Engineer working on data migration, data pipelines and SQL.",
 };
 
 export default function RootLayout({

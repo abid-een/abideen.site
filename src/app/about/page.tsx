@@ -14,8 +14,8 @@ export default function AboutPage() {
       <MotionSection delay={0.05} className="space-y-6">
         <SectionHeading
           eyebrow="About"
-          title="Engineer focused on shipping reliable products with measurable impact."
-          description="I work across frontend, backend, and product delivery to turn complex requirements into maintainable systems."
+          title="Data engineer working with Python and SQL."
+          description="I work on data migration, data pipelines and master data, alongside software development."
         />
       </MotionSection>
 
@@ -25,10 +25,9 @@ export default function AboutPage() {
             Professional Summary
           </h3>
           <p className="text-white/72 leading-relaxed">
-            Software Engineer with 1.5+ years of experience in Full-Stack development, 
-            specializing in Fintech and Automated Compliance systems. Expert in 
-            React and Node.js, focused on building high-performance, scalable 
-            architectural solutions.
+            Data Engineer with over 4 years of experience in data migration, Python
+            data pipelines, master data management and SQL query optimization, in a
+            role that also includes software development.
           </p>
         </article>
         <article className="surface-panel space-y-3">
@@ -36,9 +35,9 @@ export default function AboutPage() {
             Technical Stack
           </p>
           <ul className="space-y-2 text-white/70">
-            <li>React, Node.js, Python</li>
-            <li>TypeScript, SQL, Redis</li>
-            <li>Docker, SWC, Nginx</li>
+            <li>Python, SQL, MySQL</li>
+            <li>TypeScript, React, Node.js</li>
+            <li>Docker, Redis, Nginx</li>
           </ul>
         </article>
       </MotionSection>
@@ -48,12 +47,8 @@ export default function AboutPage() {
           <h3 className="text-xl font-semibold tracking-tight">Experience</h3>
           <div className="space-y-4">
             <div>
-              <p className="font-medium">Software Developer</p>
-              <p className="text-sm text-white/55">AaniRids Technologies • 2026-Present</p>
-            </div>
-            <div>
-              <p className="font-medium">Full-Stack Developer</p>
-              <p className="text-sm text-white/55">4C Solutions • 2024-2025</p>
+              <p className="font-medium">Data Engineer</p>
+              <p className="text-sm text-white/55">Audenberg Technologies LLP • May 2022-Present</p>
             </div>
           </div>
         </article>
@@ -67,6 +62,10 @@ export default function AboutPage() {
             <div>
               <p className="font-medium">Bachelor of Commerce (B.Com)</p>
               <p className="text-sm text-white/55">Graduated 2022</p>
+            </div>
+            <div>
+              <p className="font-medium">Postgraduate Executive Certificate in Data Science and AI</p>
+              <p className="text-sm text-white/55">IIT Roorkee</p>
             </div>
           </div>
         </article>

@@ -45,6 +45,7 @@ export function Stage({ story }: { story?: StoryName }) {
     let time = 0;
     let count = 0;
     let warm = false;
+    let blocksReady = false;
     // How much of the screen's own sharpness to draw. Slow computers get less of it, and keep moving smoothly.
     let sharp = 1;
     let slow = 0;
@@ -54,6 +55,9 @@ export function Stage({ story }: { story?: StoryName }) {
     const pointer = { x: 0, y: 0 };
     // The pointer pushes the model and a spring brings it back.
     const tilt = { x: 0, y: 0, vx: 0, vy: 0 };
+    // Playing with the models: drag to turn them, press and hold to take them apart, tap to shake them.
+    const play = { down: false, at: 0, x: 0, moved: 0, apart: false, pop: 0, spin: 0, speed: 0, burst: 0 };
+    let opened = 0;
 
     // Where the text leaves space for the picture on a phone, for each part of the page.
     const FULL: Room = { top: 0, bottom: 1 };
@@ -104,14 +108,28 @@ export function Stage({ story }: { story?: StoryName }) {
       tilt.x += tilt.vx * delta;
       tilt.y += tilt.vy * delta;
 
+      if (!opened && sculptures && blocksReady) opened = now;
+      // The first sight of the page is the blocks coming together.
+      if (play.down && play.moved < 14 && now - play.at > 230) play.apart = true;
+      const want = play.apart || now < play.pop ? 1 : 0;
+      play.burst += ((still ? 0 : want) - play.burst) * (1 - Math.exp(-delta * (want ? 6 : 2.6)));
+      if (play.burst < 0.003) play.burst = 0;
+      if (!play.down) {
+        play.spin += play.speed * delta;
+        play.speed *= Math.exp(-delta * 2.2);
+        // Once it has stopped, it eases round to face the front again.
+        if (Math.abs(play.speed) < 0.4) play.spin += (Math.round(play.spin / (2 * Math.PI)) * 2 * Math.PI - play.spin) * (1 - Math.exp(-delta * 1.2));
+      }
       const box = track?.getBoundingClientRect();
+      const hint = canvas.parentElement?.querySelector<HTMLElement>(".hint");
+      if (hint && box) hint.style.visibility = box.bottom > height * 0.8 ? "visible" : "hidden";
       const row = shelf?.getBoundingClientRect();
       const middle = project?.getBoundingClientRect();
       const opening = !!box && box.bottom > 0;
       const ending = !!finale && finale.getBoundingClientRect().top < height;
       if (opening) {
         const goal = clamp(-box.top / (box.height - height)) * captions.length;
-        stage = stage < 0 || still ? goal : stage + (goal - stage) * (1 - Math.exp(-delta * 7));
+        stage = stage < 0 || still ? goal : stage + (goal - stage) * (1 - Math.exp(-delta * 4));
         if (intro) {
           const away = clamp(stage * 3.4);
           intro.style.opacity = String(1 - away);
@@ -139,7 +157,7 @@ export function Stage({ story }: { story?: StoryName }) {
         renderer.shadowMap.needsUpdate = true;
       }
       if (renderer && (opening || ending) && sculptures) {
-        sculptures(renderer, { width, height, time, tiltX: tilt.x, tiltY: tilt.y, ending: ending && !opening, stage: ending ? 0 : stage, scene: ending ? rooms.ending : rooms.intro, single: rooms.caption });
+        sculptures(renderer, { width, height, time, tiltX: tilt.x, tiltY: tilt.y, ending: ending && !opening, stage: ending ? 0 : stage, scene: ending ? rooms.ending : rooms.intro, single: rooms.caption, spin: play.spin, burst: blocksReady ? play.burst : 0, point: pointer });
         drawn("home");
       } else if (renderer && blocks && row && row.top < height && row.bottom > 0) {
         // Groups take turns to stand up until the pointer picks one.
@@ -169,7 +187,31 @@ export function Stage({ story }: { story?: StoryName }) {
       measure();
       request();
     };
+    const grab = (event: PointerEvent) => {
+      if (story || still || event.button || (event.target as Element).closest("a, button, nav, .stack")) return;
+      Object.assign(play, { down: true, at: performance.now(), x: event.clientX, moved: 0, speed: 0 });
+      pointer.x = (event.clientX / width) * 2 - 1;
+      pointer.y = 1 - (event.clientY / height) * 2;
+      document.body.style.userSelect = "none";
+    };
+    const drop = (event: Event) => {
+      if (!play.down) return;
+      if (event.type === "pointerup" && !play.apart && play.moved < 8) play.pop = performance.now() + 260;
+      play.down = play.apart = false;
+      document.body.style.userSelect = "";
+    };
+    const menu = (event: Event) => play.down && event.preventDefault();
     const move = (event: PointerEvent) => {
+      if (play.down) {
+        const dx = event.clientX - play.x;
+        play.x = event.clientX;
+        play.moved += Math.abs(dx);
+        const turn = (dx / width) * 6;
+        play.spin += turn;
+        play.speed = turn * 50;
+        pointer.x = (event.clientX / width) * 2 - 1;
+        pointer.y = 1 - (event.clientY / height) * 2;
+      }
       if (event.pointerType === "touch") return;
       pointer.x = (event.clientX / width) * 2 - 1;
       pointer.y = 1 - (event.clientY / height) * 2;
@@ -205,6 +247,7 @@ export function Stage({ story }: { story?: StoryName }) {
           blocks = stackScene;
           await finish();
           warm = true;
+          blocksReady = true;
         })().catch(console.error);
       }
     }
@@ -224,12 +267,20 @@ export function Stage({ story }: { story?: StoryName }) {
     });
     addEventListener("scroll", request, { passive: true });
     addEventListener("pointermove", move, { passive: true });
+    addEventListener("pointerdown", grab, { passive: true });
+    addEventListener("pointerup", drop);
+    addEventListener("pointercancel", drop);
+    addEventListener("contextmenu", menu);
     addEventListener("resize", resize);
     return () => {
       gone = true;
       cancelAnimationFrame(frame);
       removeEventListener("scroll", request);
       removeEventListener("pointermove", move);
+      removeEventListener("pointerdown", grab);
+      removeEventListener("pointerup", drop);
+      removeEventListener("pointercancel", drop);
+      removeEventListener("contextmenu", menu);
       removeEventListener("resize", resize);
       kinds.forEach((el) => {
         el.removeEventListener("pointerenter", enter);
@@ -249,6 +300,7 @@ export function Stage({ story }: { story?: StoryName }) {
         </picture>
       )}
       <canvas ref={ref} className="scene" aria-hidden="true" />
+      {!story && <p className="hint" aria-hidden="true">Drag to spin. Hold to break it apart.</p>}
     </>
   );
 }

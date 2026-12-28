@@ -65,7 +65,7 @@ main, .contact { position: relative; z-index: 1; }
 
 /* Text over the 3D room gets a darker side to stand on. */
 .journey .pin::before, .stack .pin::before, .project .pin::before { content: ""; position: absolute; inset: 0 48% 0 0; background: linear-gradient(90deg, #08090bd9 35%, #08090b00); }
-.journey { height: 690vh; }
+.journey { height: 820vh; }
 .intro { position: absolute; inset: 64px auto 0 var(--gutter); width: min(47vw, 860px); display: grid; align-content: center; gap: 20px; }
 .intro h1 { font-size: clamp(40px, min(5.3vw, 10.5vh), 104px); letter-spacing: -0.05em; }
 .intro p { color: #d8d4cc; font-size: clamp(17px, 1.3vw, 23px); max-width: 28em; text-wrap: pretty; }
@@ -331,3 +331,9 @@ td i { color: #76736d; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Sideways drags turn the models; up and down still scrolls. */
+[data-journey] { touch-action: pan-y; }
+.hint { position: fixed; z-index: 2; right: var(--gutter); bottom: 22px; margin: 0; font-size: 14px; color: var(--soft); pointer-events: none; }
+@media (max-aspect-ratio: 1) { .hint { right: 0; left: 0; bottom: 12px; text-align: center; font-size: 13px; } }
+@media (prefers-reduced-motion: reduce) { .hint { display: none; } }

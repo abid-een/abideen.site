@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { ACCENT } from "@/lib/studio";
+const glowing = [1, 3, 5].map((i) => (parseInt(ACCENT.slice(i, i + 2), 16) / 255).toFixed(3)).join(",");
 
 const NOISE = /* glsl */ `
 float hash31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
@@ -36,7 +38,7 @@ export function dress(material: THREE.Material, cut: { value: number }, solid: b
           "#include <emissivemap_fragment>",
           `#include <emissivemap_fragment>
           totalEmissiveRadiance += vColor * vLook.y;
-          ${cuts ? "totalEmissiveRadiance += vec3(1., .5, .16) * 3. * (1. - smoothstep(0., .035, edge));" : ""}`,
+          ${cuts ? `totalEmissiveRadiance += vec3(${glowing}) * 3. * (1. - smoothstep(0., .035, edge));` : ""}`,
         );
     }
   };

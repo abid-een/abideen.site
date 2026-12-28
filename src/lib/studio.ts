@@ -11,7 +11,10 @@ export const smooth = (t: number) => t * t * (3 - 2 * t);
 export const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 
 export const BRONZE = 0xc4713a;
-export const GOLD = 0xf2ad35;
+export const ACCENT: string = "#f2ad35";
+export const GOLD = parseInt(ACCENT.slice(1), 16);
+/** The accent as numbers a shader can use. */
+const A = [1, 3, 5].map((i) => (parseInt(ACCENT.slice(i, i + 2), 16) / 255).toFixed(3)).join(",");
 
 /** Repeatable random numbers, so every visit gets the same arrangement. */
 export function dice(seed: number) {
@@ -97,8 +100,8 @@ function racks(floorY: number, uTime: { value: number }) {
             float pick = hash(cell + vRack.z * 7.);
             float busy = .45 + .55 * step(.45, hash(vec2(floor(uTime * (1. + pick * 5.) + pick * 40.), pick * 91.)));
             float lamp = inside * step(.8, pick) * step(3., cell.x) * step(cell.x, 12.) * smoothstep(.5, .28, length(spot));
-            vec3 tint = pick > .965 ? vec3(.4, .62, 1.) : pick > .87 ? vec3(1., .66, .22) : vec3(.75, .42, .2);
-            color += tint * lamp * busy * .62;
+            vec3 tint = pick > .93 ? vec3(.8, .86, 1.) : vec3(${A});
+            color += tint * lamp * busy * .8;
           }
           // The page's text sits on the left, so the room is darker there.
           float side = mix(.42, 1., smoothstep(-9., 0., vRack.x));
@@ -115,16 +118,16 @@ function racks(floorY: number, uTime: { value: number }) {
 }
 
 /** Tracks in the floor with small lights running along them, the way records run through a pipeline. */
-function tracks(floorY: number, uTime: { value: number }) {
+function tracks(floorY: number, uTime: { value: number }, uPulse: { value: number }) {
   const mesh = new THREE.Mesh(
     new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2),
     new THREE.ShaderMaterial({
-      uniforms: { uTime },
+      uniforms: { uTime, uPulse },
       transparent: true,
       depthWrite: false,
       vertexShader: `varying vec2 vAt; void main() { vAt = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
       fragmentShader: /* glsl */ `
-        uniform float uTime;
+        uniform float uTime, uPulse;
         varying vec2 vAt;
         ${HASH}
         vec2 track(float across, float along, float gap, float seed) {
@@ -142,7 +145,7 @@ function tracks(floorY: number, uTime: { value: number }) {
           vec2 a = track(vAt.x, vAt.y, 1.15, 1.), b = track(vAt.y + .4, vAt.x, 2.3, 5.);
           float far = length(vAt * vec2(.8, 1.));
           float fade = exp(-far * far * .012);
-          vec3 color = vec3(.5, .55, .68) * (a.x + b.x) * .13 + vec3(1., .66, .2) * (a.y + b.y) * 1.1;
+          vec3 color = vec3(.5, .55, .68) * (a.x + b.x) * .13 + vec3(${A}) * (a.y + b.y) * 1.3;
           float base = exp(-far * far * .045);
           color += vec3(.17, .145, .13) * base * base + vec3(.075, .064, .058) * base;
           color += (hash(gl_FragCoord.xy) - .5) / 200.;
@@ -157,14 +160,16 @@ function tracks(floorY: number, uTime: { value: number }) {
 }
 
 /** Light behind the racks, warm near the floor and cool above. */
-function glow(floorY: number) {
+function glow(floorY: number, uTime: { value: number }) {
   const mesh = new THREE.Mesh(
     new THREE.PlaneGeometry(64, 22),
     new THREE.ShaderMaterial({
+      uniforms: { uTime },
       transparent: true,
       depthWrite: false,
       vertexShader: `varying vec2 vAt; void main() { vAt = uv - vec2(.5, 0.); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
       fragmentShader: /* glsl */ `
+        uniform float uTime;
         varying vec2 vAt;
         ${HASH}
         void main() {
@@ -173,7 +178,12 @@ function glow(floorY: number) {
           float warm = exp(-dot(w, w)) * smoothstep(0., 2.5, p.y);
           vec2 q = p - vec2(11., 7.);
           float cool = exp(-dot(q * vec2(.09, .16), q * vec2(.09, .16)));
-          vec3 color = vec3(.26, .15, .07) * warm + vec3(.07, .1, .18) * cool;
+          vec3 a = vec3(${A});
+          vec3 color = a * .3 * warm + vec3(.07, .1, .2) * cool;
+          // Slow shafts of light from above
+          float x = p.x * .16 + sin(p.y * .02) ;
+          float shaft = pow(max(0., sin(x * 2.3 + uTime * .12) * sin(x * 1.1 - uTime * .07)), 3.);
+          color += mix(a, vec3(.5, .65, 1.), .35) * shaft * .34 * smoothstep(1., 12., p.y) * exp(-pow((p.x - 6.) * .07, 2.));
           color += (hash(gl_FragCoord.xy) - .5) / 128.;
           gl_FragColor = vec4(color, 1.);
         }`,
@@ -182,6 +192,32 @@ function glow(floorY: number) {
   );
   mesh.position.set(0, floorY + 11, -15);
   mesh.renderOrder = -2;
+  return mesh;
+}
+
+/** Soft warm light standing behind the models. */
+function halo() {
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(14, 14),
+    new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      vertexShader: `varying vec2 vAt; void main() { vAt = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+      fragmentShader: /* glsl */ `
+        varying vec2 vAt;
+        ${HASH}
+        void main() {
+          vec2 p = vAt * vec2(.85, 1.15) - vec2(0., .4);
+          float r2 = dot(p, p);
+          vec3 color = vec3(${A}) * (exp(-r2 * .11) * .15 + exp(-r2 * .03) * .06) + vec3(.09, .08, .07) * exp(-r2 * .25);
+          color *= smoothstep(-3.6, .4, vAt.y) * (1. - smoothstep(4.5, 6.9, length(vAt)));
+          color += (hash(gl_FragCoord.xy) - .5) / 160.;
+          gl_FragColor = vec4(max(color, 0.), 1.);
+        }`,
+    }),
+  );
+  mesh.position.set(0.35, -1.1, -5.6);
   return mesh;
 }
 
@@ -207,7 +243,13 @@ export function buildSet(scene: THREE.Scene, floorY: number, size: number) {
   // The room is drawn on its own at half size, and reused for a second frame while the camera stands still.
   // It fills the whole screen, so this saves more work than anything else in the picture.
   const uTime = { value: 0 };
-  const room = [glow(floorY), racks(floorY, uTime), tracks(floorY, uTime), shade];
+  const uPulse = { value: 0 };
+  const spill = new THREE.DirectionalLight(GOLD, 1.9);
+  spill.position.set(-9, 2.5, -5);
+  const top = new THREE.SpotLight(0xffffff, 140, 26, 0.5, 0.9, 1.6);
+  top.position.set(1.5, 10, 3);
+  scene.add(spill, top, top.target);
+  const room = [glow(floorY, uTime), racks(floorY, uTime), halo(), tracks(floorY, uTime, uPulse), shade];
   for (const part of room) part.layers.set(ROOM);
   key.layers.enable(ROOM);
   rim.layers.enable(ROOM);
@@ -231,7 +273,32 @@ export function buildSet(scene: THREE.Scene, floorY: number, size: number) {
   const screen = new THREE.Vector2();
   let count = 0;
   /** Draws the scene in its room. */
-  return (renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera, time: number) => {
+  const mirror = new THREE.WebGLRenderTarget(1, 1, { samples: 4 });
+  const gloss = new THREE.Mesh(
+    new THREE.PlaneGeometry(2, 2),
+    new THREE.ShaderMaterial({
+      uniforms: { seen: { value: mirror.texture } },
+      blending: THREE.CustomBlending,
+      blendSrc: THREE.SrcAlphaFactor,
+      blendDst: THREE.OneMinusSrcAlphaFactor,
+      depthTest: false,
+      depthWrite: false,
+      vertexShader: "varying vec2 at; void main() { at = uv; gl_Position = vec4(position.xy, 0., 1.); }",
+      fragmentShader: `uniform sampler2D seen; varying vec2 at; void main() {
+        vec4 c = vec4(0.);
+        for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) c += texture2D(seen, at + vec2(float(i) * .0016, float(j) * .0028));
+        c /= 25.;
+        gl_FragColor = vec4(c.rgb / max(c.a, .001), c.a * .3 * smoothstep(0., .25, at.y));
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+    }),
+  );
+  gloss.frustumCulled = false;
+  gloss.renderOrder = -9;
+  scene.add(gloss);
+  return (renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera, time: number, pulse = 0) => {
+    uPulse.value = pulse;
     camera.updateMatrixWorld();
     now.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     renderer.getDrawingBufferSize(screen).multiplyScalar(0.5).ceil();
@@ -250,6 +317,21 @@ export function buildSet(scene: THREE.Scene, floorY: number, size: number) {
       camera.layers.set(0);
       renderer.shadowMap.needsUpdate = needsUpdate;
     }
+    // The floor is polished: draw the models upside down under it, then lay that over the room.
+    renderer.getDrawingBufferSize(screen).multiplyScalar(0.5).ceil();
+    if (mirror.width !== screen.x || mirror.height !== screen.y) mirror.setSize(screen.x, screen.y);
+    wall.visible = gloss.visible = false;
+    scene.scale.y = -1;
+    scene.position.y = 2 * floorY;
+    renderer.setRenderTarget(mirror);
+    renderer.setClearColor(0x000000, 0);
+    renderer.clear();
+    renderer.render(scene, camera);
+    renderer.setRenderTarget(null);
+    scene.scale.y = 1;
+    scene.position.y = 0;
+    scene.updateMatrixWorld(true);
+    wall.visible = gloss.visible = true;
     renderer.render(scene, camera);
   };
 }

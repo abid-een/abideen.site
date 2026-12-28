@@ -38,11 +38,6 @@ jobs:
           cache: 'npm'
       - name: Setup Pages
         uses: actions/configure-pages@v5
-        with:
-          # Automatically inject basePath in your Next.js config file and propagate
-          # it to next.config.js. This propagates the `basePath` UI option to the
-          # app.
-          static_site_generator: next
       - name: Install dependencies
         run: npm install
       - name: Build with Next.js

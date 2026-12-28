@@ -1,20 +1,21 @@
 import * as THREE from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshSurfaceSampler } from "three/examples/jsm/math/MeshSurfaceSampler.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { loadModels, type Model } from "@/lib/models";
 import { buildSet, clamp, coinGeometry, dice, GOLD, mix, smooth } from "@/lib/studio";
 
-// Models: mint.gg, CC0 1.0. Repainted as copper, silver and gold.
-const MODELS = [
-  { file: "heart", size: 2.05, yaw: -0.25, lift: 0.12, row: 0.5 },
-  { file: "truck", size: 2.95, yaw: -0.85, lift: -1.05, row: 0.44 },
-  { file: "arm", size: 2.05, yaw: -0.75, lift: 0, row: 0.5 },
-  { file: "vault", size: 1.95, yaw: 0.42, lift: 0.02, row: 0.48 },
+// Where each model stands on stage, and how large it is in the opening row.
+const POSES = [
+  { size: 0.98, yaw: -0.5, y: -1.95, row: 0.43 },
+  { size: 1.04, yaw: -0.72, y: -1.95, row: 0.44 },
+  { size: 3.35, yaw: -0.5, y: -0.95, row: 0.5 },
+  { size: 0.98, yaw: 0.45, y: 0.02, row: 0.46 },
 ];
 const FLOOR = -1.95;
 const PIECES = 3600;
 
-export type View = { width: number; height: number; stage: number; time: number; tiltX: number; tiltY: number; intro: number };
+export type View = { width: number; height: number; stage: number; time: number; tiltX: number; tiltY: number; intro: number; ending: boolean };
 
 const NOISE = /* glsl */ `
 float hash31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
@@ -27,10 +28,10 @@ function addCut(material: THREE.Material, cut: { value: number }, solid: boolean
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uCut = cut;
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vRest;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvRest = position;");
+      .replace("#include <common>", "#include <common>\nattribute vec3 rest;\nattribute vec2 look;\nvarying vec3 vRest;\nvarying vec2 vLook;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvRest = rest;\nvLook = look;");
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", `#include <common>\nuniform float uCut;\nvarying vec3 vRest;\n${NOISE}`)
+      .replace("#include <common>", `#include <common>\nuniform float uCut;\nvarying vec3 vRest;\nvarying vec2 vLook;\n${NOISE}`)
       .replace(
         "void main() {",
         `void main() {
@@ -38,72 +39,52 @@ function addCut(material: THREE.Material, cut: { value: number }, solid: boolean
           if (edge < 0.) discard;`,
       );
     if (solid) {
-      shader.fragmentShader = shader.fragmentShader.replace(
-        "#include <emissivemap_fragment>",
-        "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1., .5, .16) * 3. * (1. - smoothstep(0., .035, edge)) * step(uCut, .995);",
-      );
+      shader.fragmentShader = shader.fragmentShader
+        .replace("#include <roughnessmap_fragment>", "float roughnessFactor = vLook.x;")
+        .replace(
+          "#include <emissivemap_fragment>",
+          `#include <emissivemap_fragment>
+          totalEmissiveRadiance += vColor * vLook.y;
+          totalEmissiveRadiance += vec3(1., .5, .16) * 3. * (1. - smoothstep(0., .035, edge)) * step(uCut, .995);`,
+        );
     }
   };
 }
 
-type Sculpture = { group: THREE.Group; mesh: THREE.Mesh; cut: { value: number } };
+type Sculpture = Model & { group: THREE.Group; cut: { value: number }; surface: THREE.BufferGeometry };
 
-async function loadModels() {
-  const gltf = new GLTFLoader();
-  const images = new THREE.TextureLoader();
-  return Promise.all(
-    MODELS.map(async ({ file, size, yaw, lift }) => {
-      const picture = async (kind: string) => {
-        const texture = await images.loadAsync(`models/${file}-${kind}.webp`);
-        texture.flipY = false;
-        texture.anisotropy = 8;
-        return texture;
-      };
-      const [model, map, normalMap, rough] = await Promise.all([
-        gltf.loadAsync(`models/${file}.glb`),
-        picture("color"),
-        picture("normal"),
-        picture("rough"),
-      ]);
-      map.colorSpace = THREE.SRGBColorSpace;
-      let source: THREE.Mesh | undefined;
-      model.scene.updateMatrixWorld(true);
-      model.scene.traverse((node) => {
-        if (node instanceof THREE.Mesh) source = node;
-      });
-      const { geometry, matrixWorld } = source!;
-      // Unpack to plain floats, then bake the pose in, so pieces can be placed on the surface directly.
-      const packed = geometry.getAttribute("position");
-      const spread = new Float32Array(packed.count * 3);
-      const point = new THREE.Vector3();
-      const pose = new THREE.Matrix4()
-        .makeTranslation(0, lift, 0)
-        .multiply(new THREE.Matrix4().makeRotationY(yaw))
-        .multiply(new THREE.Matrix4().makeScale(size, size, size))
-        .multiply(matrixWorld);
-      for (let i = 0; i < packed.count; i++) point.fromBufferAttribute(packed, i).applyMatrix4(pose).toArray(spread, i * 3);
-      geometry.setAttribute("position", new THREE.BufferAttribute(spread, 3));
-      const old = geometry.getAttribute("normal");
-      const normals = new Float32Array(old.count * 3);
-      for (let i = 0; i < old.count; i++) point.fromBufferAttribute(old, i).applyAxisAngle(THREE.Object3D.DEFAULT_UP, yaw).normalize().toArray(normals, i * 3);
-      geometry.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
-      geometry.computeBoundingSphere();
-      const cut = { value: 1 };
-      const material = new THREE.MeshStandardMaterial({ map, normalMap, roughnessMap: rough, metalness: 1, roughness: 0.52 });
-      addCut(material, cut, true);
-      const mesh = new THREE.Mesh(geometry, material);
-      mesh.castShadow = mesh.receiveShadow = true;
-      mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
-      addCut(mesh.customDepthMaterial, cut, false);
-      const group = new THREE.Group();
-      group.add(mesh);
-      return { group, mesh, cut, image: map.image as CanvasImageSource };
-    }),
-  );
+/** Poses a model, gives it the metal material and keeps a copy of its surface for placing blocks. */
+function mount(model: Model, i: number): Sculpture {
+  const { size, yaw, y } = POSES[i];
+  const stand = new THREE.Group();
+  stand.add(model.root);
+  stand.scale.setScalar(size);
+  stand.rotation.y = yaw;
+  stand.position.y = y;
+  const group = new THREE.Group();
+  group.add(stand);
+  model.live?.(0, 0);
+  group.updateMatrixWorld(true);
+  const cut = { value: 1 };
+  const material = new THREE.MeshStandardMaterial({ metalness: 1, vertexColors: true });
+  addCut(material, cut, true);
+  const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  addCut(depth, cut, false);
+  const surfaces: THREE.BufferGeometry[] = [];
+  group.traverse((node) => {
+    if (!(node instanceof THREE.Mesh)) return;
+    const posed: THREE.BufferGeometry = node.geometry.clone().applyMatrix4(node.matrixWorld);
+    node.geometry.setAttribute("rest", posed.getAttribute("position"));
+    surfaces.push(posed);
+    node.material = material;
+    node.customDepthMaterial = depth;
+    node.castShadow = node.receiveShadow = true;
+  });
+  return { ...model, group, cut, surface: mergeGeometries(surfaces) };
 }
 
 /** Small metal blocks that carry one model over to the next. */
-function buildPieces(models: { mesh: THREE.Mesh; image: CanvasImageSource }[]) {
+function buildPieces(models: Sculpture[]) {
   const box = new RoundedBoxGeometry(1, 0.7, 1, 1, 0.14);
   const geometry = new THREE.InstancedBufferGeometry();
   geometry.index = box.index;
@@ -111,20 +92,12 @@ function buildPieces(models: { mesh: THREE.Mesh; image: CanvasImageSource }[]) {
   geometry.setAttribute("normal", box.getAttribute("normal"));
   geometry.instanceCount = PIECES;
   const random = dice(11);
-  models.forEach(({ mesh, image }, m) => {
-    const sampler = new MeshSurfaceSampler(mesh).build();
-    const page = document.createElement("canvas");
-    page.width = page.height = 256;
-    const c = page.getContext("2d", { willReadFrequently: true })!;
-    c.drawImage(image, 0, 0, 256, 256);
-    const { data } = c.getImageData(0, 0, 256, 256);
-    const uv = new THREE.Vector2();
+  models.forEach(({ surface }, m) => {
+    const sampler = new MeshSurfaceSampler(new THREE.Mesh(surface)).build();
     const color = new THREE.Color();
     const spots = Array.from({ length: PIECES }, () => {
       const at = new THREE.Vector3();
-      sampler.sample(at, undefined, undefined, uv);
-      const i = (Math.min(255, Math.floor(uv.y * 256)) * 256 + Math.min(255, Math.floor(uv.x * 256))) * 4;
-      color.setRGB(data[i] / 255, data[i + 1] / 255, data[i + 2] / 255, THREE.SRGBColorSpace);
+      sampler.sample(at, undefined, color);
       return { at, color: color.toArray() };
     });
     // Keep neighbours together, so the swarm moves as one body.
@@ -162,7 +135,7 @@ function buildPieces(models: { mesh: THREE.Mesh; image: CanvasImageSource }[]) {
       .replace(
         "#include <begin_vertex>",
         `float air = sin(ride * 3.14159);
-        float shown = smoothstep(0., .1, uMove - wait * .55) * (1. - smoothstep(.88, .95, uMove - seed.w * .03));
+        float shown = smoothstep(0., .1, uMove - wait * .55) * (1. - smoothstep(.83, .9, uMove - seed.w * .03));
         vec3 path = mix(pickSpot(uFrom), pickSpot(uFrom + 1.), ride);
         float swirl = air * (1.5 + seed.y * 1.4);
         path.xz = mat2(cos(swirl), -sin(swirl), sin(swirl), cos(swirl)) * path.xz;
@@ -213,16 +186,16 @@ export async function createSculptures(environment: THREE.Texture) {
   const { floor } = buildSet(scene, FLOOR, 13);
   const root = new THREE.Group();
   scene.add(root);
-  const models: (Sculpture & { image: CanvasImageSource })[] = await loadModels();
+  const models = (await loadModels()).map(mount);
   models.forEach((model) => root.add(model.group));
   const pieces = buildPieces(models);
   root.add(pieces.mesh);
   const coins = buildCoins();
   root.add(coins.mesh);
-  const last = MODELS.length - 1;
+  const last = POSES.length - 1;
 
   /** stage 0 shows all four in a row, stage 1 to 4 one each, and whatever is between is the move. */
-  return function render(renderer: THREE.WebGLRenderer, { width, height, stage, time, tiltX, tiltY, intro }: View) {
+  return function render(renderer: THREE.WebGLRenderer, { width, height, stage, time, tiltX, tiltY, intro, ending }: View) {
     const tall = height > width;
     const open = smooth(clamp(stage / 0.6));
     const step = clamp(stage - 1, 0, last);
@@ -231,12 +204,12 @@ export async function createSculptures(environment: THREE.Texture) {
     const moving = stage > 1 && move > 0 && move < 0.99;
 
     camera.aspect = width / height;
-    const far = tall ? mix(21, 19, open) : 13.4;
+    const far = tall ? mix(23, 22.5, open) : 13.4;
     camera.position.set(0, mix(1.1, 1.5, open), far);
     camera.lookAt(0, 0, 0);
     // Slide the picture, not the camera, so the perspective stays straight on.
     const aside = tall ? 0 : 0.17 * open;
-    const down = tall ? mix(0.19, -0.13, open) : mix(0.235, -0.01, open);
+    const down = tall ? mix(ending ? 0.15 : 0.25, -0.1, open) : mix(0.235, -0.01, open);
     camera.setViewOffset(width, height, -aside * width, -down * height, width, height);
 
     root.rotation.y = open * (Math.sin(time * 0.35) * 0.22 + tiltX * 0.55) + tiltX * 0.04;
@@ -248,7 +221,7 @@ export async function createSculptures(environment: THREE.Texture) {
     models.forEach((model, i) => {
       const { group, cut } = model;
       const slot = tall ? { x: (i % 2 ? 0.25 : -0.25) * room, y: i < 2 ? 0.95 : -1.25 } : { x: ((i - 1.5) / 4) * Math.min(room, 11.5), y: 0 };
-      const small = MODELS[i].row * (tall ? Math.min(1, room / 5.2) : Math.min(1, room / 10.5));
+      const small = POSES[i].row * (tall ? Math.min(1, room / 5.2) : Math.min(1, room / 10.5));
       const enter = smooth(clamp(intro * 1.6 - i * 0.2));
       const toStage = i === 0 ? open : 0;
       group.position.set(mix(slot.x, 0, toStage), mix(slot.y - (1 - enter) * 1.2, 0, toStage), 0);
@@ -261,12 +234,11 @@ export async function createSculptures(environment: THREE.Texture) {
       else cut.value = 0;
       group.visible = cut.value > 0.001;
     });
-    // A heartbeat, two quick squeezes at a time.
-    const beat = (time * 1.05) % 1;
-    const squeeze = Math.exp(-((beat - 0.12) ** 2) / 0.0028) + 0.6 * Math.exp(-((beat - 0.32) ** 2) / 0.004);
-    models[0].mesh.scale.set(1 + squeeze * 0.03, 1 + squeeze * 0.014, 1 + squeeze * 0.03);
-    // The truck idles.
-    models[1].mesh.position.y = Math.sin(time * 27) * 0.004;
+    // Parts move while a model stands still, and return to their pose before it breaks up.
+    models.forEach((model, i) => {
+      const at = stage - 1 - i;
+      if (model.group.visible) model.live?.(time, stage < 1 ? 1 : smooth(clamp(1 - Math.abs(at) / 0.28)));
+    });
 
     pieces.mesh.visible = moving;
     pieces.uniforms.uFrom.value = from;

@@ -6,70 +6,77 @@ import { ScrollEffects } from "@/components/ScrollEffects";
 import { Stage } from "@/components/Stage";
 import { Words } from "@/components/Words";
 import { GROUPS } from "@/lib/coins";
-import { earlier, education, email, github, industries, lakehouse, linkedin, work } from "@/lib/content";
+import { earlier, email, github, history, industries, lakehouse, linkedin, skills, work } from "@/lib/content";
 
 export default function Home() {
   return (
     <>
-      <a className="skip" href="#work">Skip to work</a>
+      <a className="skip" href="#work">Skip to my work</a>
       <Stage />
       <header className="nav">
         <a href="#top"><b>Abideen</b></a>
         <nav aria-label="Main">
           <a href="#work">Work</a>
-          <a href="#project">Project</a>
+          <a href="#projects">Projects</a>
           <a href="#about">About</a>
           <a href="#contact">Contact</a>
         </nav>
       </header>
 
       <main id="top">
-        <section className="journey" data-journey>
+        <section className="journey" id="work" data-journey>
           <div className="pin">
             <div className="intro" data-intro>
-              <h1><Words>Data engineering for hospitals, fleets, factories and finance</Words></h1>
-              <p>
-                I’m Syed Zain Ul Abideen Bukhari. I use Python and SQL to move, clean and connect the records these
-                industries run on.
-              </p>
+              <div>
+                <h1><Words>Syed Zain Ul Abideen Bukhari</Words></h1>
+                <p className="role">Data engineer</p>
+              </div>
+              <div>
+                <p>
+                  I build Python pipelines, move data between systems and speed up SQL queries. My work so far covers
+                  healthcare, logistics, manufacturing and fintech.
+                </p>
+                <div className="actions">
+                  <a className="button" href="#projects">See my projects</a>
+                  <a href={github}>GitHub</a>
+                  <a href={linkedin}>LinkedIn</a>
+                </div>
+              </div>
             </div>
+            <p className="where" data-where>Industries I’ve worked in</p>
             {industries.map((industry) => (
               <div className="caption" key={industry.name} data-caption>
                 <h2>{industry.name}</h2>
+                {industry.job && <h3>{industry.job}</h3>}
                 <p>{industry.text}</p>
               </div>
             ))}
           </div>
         </section>
 
-        <section className="belief">
-          <p data-scrub>
-            <Words>
-              A report is only as good as the data under it. I move records out of old systems, clean them up and keep the queries fast, so people can trust the answer.
-            </Words>
-          </p>
-        </section>
-
-        <section className="work" id="work">
-          <h2 data-reveal><Words>What I do at work</Words></h2>
+        <section className="work">
+          <h2 data-reveal><Words>What I do</Words></h2>
           <ul>
             {work.map((item) => (
               <li key={item.title} data-reveal>
                 <h3>{item.title}</h3>
-                <p>{item.text}</p>
+                <div>
+                  <p>{item.text}</p>
+                  <p className="tools">{item.tools}</p>
+                </div>
                 <Figure kind={item.kind} />
               </li>
             ))}
           </ul>
         </section>
 
-        <section className="project" id="project" data-steps={lakehouse.length} data-active="0">
+        <section className="project" id="projects" data-steps={lakehouse.length} data-active="0">
           <div className="pin">
             <div className="title">
-              <h2>Payments monitoring lakehouse</h2>
+              <h2>Payments lakehouse</h2>
               <p>
-                My next project, starting January 2027 with PySpark, Delta Lake, Airflow and Azure Databricks. The
-                code will be public once it runs.
+                A pipeline that finds late, failed and unusual bank payments. I start building it in January 2027 with
+                PySpark, Delta Lake, Airflow and Azure Databricks, and the code will be public.
               </p>
             </div>
             <ol className="index" aria-hidden="true">
@@ -95,7 +102,7 @@ export default function Home() {
         </section>
 
         <section className="earlier" aria-labelledby="earlier">
-          <h2 id="earlier" data-reveal><Words>Earlier Python projects</Words></h2>
+          <h2 id="earlier" data-reveal><Words>Finished projects</Words></h2>
           <ul>
             {earlier.map((item) => (
               <li key={item.title} data-reveal>
@@ -103,6 +110,7 @@ export default function Home() {
                   <Cover kind={item.cover} />
                   <h3>{item.title}</h3>
                   <p>{item.text}</p>
+                  <span>View the code</span>
                 </a>
               </li>
             ))}
@@ -114,24 +122,26 @@ export default function Home() {
           <div>
             <h2 data-reveal><Words>I studied commerce first, then computers</Words></h2>
             <p className="lead" data-reveal>
-              So I care about what a number means to the business as much as how it got there. I work at Audenberg
-              Technologies in Kalaburagi, India, on a mix of data engineering and software development.
+              That helps when the data is money, because I understand what the numbers mean to the business as well as how
+              they got there. I live in Kalaburagi, India.
             </p>
-            <dl data-reveal>
-              {education.map((item) => (
+            <h3>Experience and education</h3>
+            <dl>
+              {history.map((item) => (
                 <div key={item.title}>
                   <dt>{item.title}</dt>
                   <dd>{item.text}</dd>
                 </div>
               ))}
-              <div>
-                <dt>Tools I use</dt>
-                <dd>Python, SQL, MySQL, Git, Docker</dd>
-              </div>
-              <div>
-                <dt>Learning now</dt>
-                <dd>PySpark, Delta Lake, Databricks, Airflow, Kafka</dd>
-              </div>
+            </dl>
+            <h3>Skills</h3>
+            <dl>
+              {skills.map((item) => (
+                <div key={item.title}>
+                  <dt>{item.title}</dt>
+                  <dd>{item.text}</dd>
+                </div>
+              ))}
             </dl>
           </div>
         </section>
@@ -140,7 +150,7 @@ export default function Home() {
       <footer className="contact" id="contact" data-finale>
         <div>
           <h2 data-reveal><Words>Get in touch</Words></h2>
-          <a className="mail" href={`mailto:${email}`}>{email}</a>
+          <a className="button mail" href={`mailto:${email}`}>{email}</a>
         </div>
         <div className="links">
           <a href={linkedin}>LinkedIn</a>

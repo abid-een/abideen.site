@@ -2,47 +2,54 @@ export const email = "syedz4inbukhari@gmail.com";
 export const linkedin = "https://www.linkedin.com/in/abid-een";
 export const github = "https://github.com/abid-een";
 
-export const industries = [
+export const industries: { name: string; job?: string; text: string }[] = [
   {
     name: "Healthcare",
-    text: "Patient records that have to match, because every visit adds another one.",
+    job: "Master data",
+    text: "I looked after patient records, so that each person has one correct entry.",
   },
   {
     name: "Logistics",
-    text: "Fleets send data from the road all day. It helps once it’s in one place and in order.",
+    job: "Fleet data",
+    text: "I worked with data from companies that run vehicle fleets.",
   },
   {
     name: "Manufacturing",
-    text: "Orders, parts and finished goods, counted the same way from the first station to the last.",
+    text: "I worked with data from manufacturing companies.",
   },
   {
     name: "Fintech",
-    text: "Payments and balances, where every figure has to trace back to a transaction.",
+    job: "Data migration",
+    text: "I wrote scripts that moved financial data from accounting software into a business management system.",
   },
 ];
 
 export type FigureKind = "migrate" | "pipeline" | "merge" | "query";
 
-export const work: { kind: FigureKind; title: string; text: string }[] = [
-  {
-    kind: "migrate",
-    title: "Data migration",
-    text: "Scripts that moved financial data from accounting software into a business management system, across multiple projects.",
-  },
+export const work: { kind: FigureKind; title: string; text: string; tools: string }[] = [
   {
     kind: "pipeline",
-    title: "Python pipelines",
-    text: "Pipelines written in Python that carry data from one system to the next.",
+    title: "Build pipelines",
+    text: "I write pipelines that carry data from one system to the next.",
+    tools: "Python, SQL",
+  },
+  {
+    kind: "migrate",
+    title: "Move data",
+    text: "When a business changes software, I write the scripts that bring its old records across.",
+    tools: "Python, SQL",
   },
   {
     kind: "merge",
-    title: "Master data",
-    text: "Looking after the core records a business runs on, mainly its customers.",
+    title: "Manage master data",
+    text: "I look after the core records a business runs on, such as its customers and patients.",
+    tools: "SQL, MySQL",
   },
   {
     kind: "query",
-    title: "SQL optimization",
-    text: "Reworking MySQL queries so applications get their data back faster.",
+    title: "Speed up queries",
+    text: "I rework slow queries so that applications get their data back sooner.",
+    tools: "MySQL",
   },
 ];
 
@@ -69,19 +76,27 @@ export const earlier: { cover: "forecast" | "ratings"; title: string; text: stri
   {
     cover: "forecast",
     title: "Walmart sales forecasting",
-    text: "6,435 weekly sales records from 45 stores, with a 12-week SARIMA forecast",
+    text: "Predicts the next 12 weeks of sales from 6,435 weekly records across 45 stores, using a SARIMA model.",
     href: "https://github.com/abid-een/Walmart-Sales-Prediction",
   },
   {
     cover: "ratings",
     title: "Netflix recommendations",
-    text: "24 million ratings cleaned with pandas, then an SVD model trained on a sample of 100,000",
+    text: "Suggests films from past ratings. I cleaned 24 million ratings with pandas and trained an SVD model on a sample of 100,000.",
     href: "https://github.com/abid-een/Netflix-Recommendation-System",
   },
 ];
 
-export const education = [
+export const history = [
+  { title: "Audenberg Technologies, Kalaburagi", text: "Data engineering and software development" },
   { title: "Master of Computer Applications", text: "Sharnbasva University, August 2024" },
   { title: "Bachelor of Commerce", text: "Gulbarga University, November 2022" },
   { title: "Postgraduate executive certificate in data science and AI", text: "IIT Roorkee" },
+];
+
+export const skills = [
+  { title: "Languages", text: "Python, SQL" },
+  { title: "Databases", text: "MySQL" },
+  { title: "Tools", text: "Git, Docker, pandas" },
+  { title: "Learning now", text: "PySpark, Delta Lake, Databricks, Airflow, Kafka" },
 ];

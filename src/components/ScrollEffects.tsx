@@ -6,27 +6,15 @@ const clamp = (v: number) => Math.min(1, Math.max(0, v));
 
 /**
  * Drives the scroll effects from data attributes:
- * [data-reveal] fades in once, [data-scrub] lights up word by word, [data-steps] tracks the active step.
+ * [data-reveal] fades in once, [data-steps] tracks the active step.
  */
 export function ScrollEffects() {
   useEffect(() => {
     const steps = document.querySelector<HTMLElement>("[data-steps]");
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const scrubs = still ? [] : [...document.querySelectorAll<HTMLElement>("[data-scrub]")];
 
     let active = -1;
     const update = () => {
-      for (const el of scrubs) {
-        const box = el.getBoundingClientRect();
-        if (box.bottom < -200 || box.top > innerHeight + 200) continue;
-        const words = el.querySelectorAll<HTMLElement>(".word > span");
-        const k = clamp((innerHeight * 0.85 - box.top) / (innerHeight * 0.45 + box.height));
-        words.forEach((word, i) => {
-          const on = clamp(k * (words.length + 5) - i) || 0;
-          word.style.opacity = String(0.12 + on * 0.88);
-          word.style.filter = on < 1 ? `blur(${(1 - on) * 5}px)` : "";
-        });
-      }
       if (!steps) return;
       const box = steps.getBoundingClientRect();
       const count = Number(steps.dataset.steps);

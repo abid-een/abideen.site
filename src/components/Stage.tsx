@@ -17,6 +17,7 @@ export function Stage() {
     const finale = document.querySelector<HTMLElement>("[data-finale]");
     if (!canvas || !track || !project || !finale) return;
     const intro = track.querySelector<HTMLElement>("[data-intro]");
+    const where = track.querySelector<HTMLElement>("[data-where]");
     const captions = [...track.querySelectorAll<HTMLElement>("[data-caption]")];
     const labels = [...project.querySelectorAll<HTMLElement>("[data-group]")];
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -62,8 +63,10 @@ export function Stage() {
         if (intro) {
           const away = clamp(stage * 3.4);
           intro.style.opacity = String(1 - away);
+          intro.style.visibility = away === 1 ? "hidden" : "visible";
           intro.style.transform = `translateY(${-away * 80}px)`;
         }
+        if (where) where.style.opacity = String(clamp((stage - 0.6) / 0.3));
         captions.forEach((caption, i) => {
           const at = stage - i - 1;
           const seen = clamp((at + 0.36) / 0.22) * (i === captions.length - 1 ? 1 : clamp((0.42 - at) / 0.16));
@@ -76,6 +79,7 @@ export function Stage() {
         if (born < 0) born = time;
         sculptures(renderer, {
           width, height, time, tiltX: tilt.x, tiltY: tilt.y,
+          ending: ending && !opening,
           stage: ending ? 0 : stage,
           intro: still ? 2 : (time - born) / 1.5,
         });

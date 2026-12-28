@@ -1,46 +1,35 @@
 import type { CSSProperties } from "react";
-import { Cover } from "@/components/Cover";
 import { Figure } from "@/components/Figure";
+import { Header } from "@/components/Header";
 import { Portrait } from "@/components/Portrait";
 import { ScrollEffects } from "@/components/ScrollEffects";
 import { Stage } from "@/components/Stage";
 import { Words } from "@/components/Words";
-import { GROUPS } from "@/lib/coins";
-import { earlier, email, github, history, industries, lakehouse, linkedin, skills, work } from "@/lib/content";
+import { email, github, history, industries, linkedin, projects, services, stack } from "@/lib/content";
+
+const metal = (color: number) => ({ "--metal": `#${color.toString(16).padStart(6, "0")}` }) as CSSProperties;
 
 export default function Home() {
   return (
     <>
-      <a className="skip" href="#work">Skip to my work</a>
+      <a className="skip" href="#projects">Skip to my projects</a>
       <Stage />
-      <header className="nav">
-        <a href="#top"><b>Abideen</b></a>
-        <nav aria-label="Main">
-          <a href="#work">Work</a>
-          <a href="#projects">Projects</a>
-          <a href="#about">About</a>
-          <a href="#contact">Contact</a>
-        </nav>
-      </header>
+      <Header />
 
       <main id="top">
-        <section className="journey" id="work" data-journey>
+        <section className="journey" data-journey>
           <div className="pin">
             <div className="intro" data-intro>
-              <div>
-                <h1><Words>Syed Zain Ul Abideen Bukhari</Words></h1>
-                <p className="role">Data engineer</p>
-              </div>
-              <div>
-                <p>
-                  I build Python pipelines, move data between systems and speed up SQL queries. My work so far covers
-                  healthcare, logistics, manufacturing and fintech.
-                </p>
-                <div className="actions">
-                  <a className="button" href="#projects">See my projects</a>
-                  <a href={github}>GitHub</a>
-                  <a href={linkedin}>LinkedIn</a>
-                </div>
+              <h1><Words>Syed Zain Ul Abideen Bukhari</Words></h1>
+              <p className="role">Data engineer and freelance developer</p>
+              <p>
+                I build data pipelines with Python and SQL. As a freelancer I also make Flutter apps with Django
+                backends, and business systems on Frappe and ERPNext.
+              </p>
+              <div className="actions">
+                <a className="button" href="#projects">See my projects</a>
+                <a href={github}>GitHub</a>
+                <a href={linkedin}>LinkedIn</a>
               </div>
             </div>
             <p className="where" data-where>Industries I’ve worked in</p>
@@ -54,10 +43,49 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="work">
-          <h2 data-reveal><Words>What I do</Words></h2>
+        <section className="projects" id="projects">
+          <h2 data-reveal><Words>Projects</Words></h2>
           <ul>
-            {work.map((item) => (
+            {projects.map((project) => (
+              <li key={project.slug}>
+                <a href={`/projects/${project.slug}/`}>
+                  <div>
+                    <p className="status">{project.status}</p>
+                    <h3>{project.title}</h3>
+                    <p>{project.line}</p>
+                    <span>Read the story</span>
+                  </div>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- a static export has no image server */}
+                  <img src={`/covers/${project.story}.webp`} alt="" width="1080" height="810" loading="lazy" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="stack" id="stack" data-stack>
+          <div className="pin">
+            <h2><Words>My stack</Words></h2>
+            <dl>
+              {stack.map((group) => (
+                <div key={group.name} data-kind style={metal(group.metal)}>
+                  <dt>{group.name}</dt>
+                  <dd className="names">{group.items.join(", ")}</dd>
+                  <dd>{group.text}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
+
+        <section className="work" id="freelance">
+          <h2 data-reveal><Words>Freelance work</Words></h2>
+          <p className="lead" data-reveal>
+            I build mobile apps and business systems for clients. My data work helps here, because new software
+            usually starts with records that live somewhere else.
+          </p>
+          <ul>
+            {services.map((item) => (
               <li key={item.title} data-reveal>
                 <h3>{item.title}</h3>
                 <div>
@@ -68,53 +96,7 @@ export default function Home() {
               </li>
             ))}
           </ul>
-        </section>
-
-        <section className="project" id="projects" data-steps={lakehouse.length} data-active="0">
-          <div className="pin">
-            <div className="title">
-              <h2>Payments lakehouse</h2>
-              <p>
-                A pipeline that finds late, failed and unusual bank payments. I start building it in January 2027 with
-                PySpark, Delta Lake, Airflow and Azure Databricks, and the code will be public.
-              </p>
-            </div>
-            <ol className="index" aria-hidden="true">
-              {lakehouse.map((step, i) => (
-                <li key={step.name} data-step={i} className={i ? undefined : "on"}>{step.name}</li>
-              ))}
-            </ol>
-            <div className="steps">
-              {lakehouse.map((step, i) => (
-                <div key={step.name} data-step={i} className={i ? undefined : "on"}>
-                  <h3>{step.name}</h3>
-                  <p>{step.text}</p>
-                </div>
-              ))}
-            </div>
-            <div className="groups" aria-hidden="true">
-              {GROUPS.map((group) => (
-                <p key={group.name} data-group>{group.name} <b>{group.count}</b></p>
-              ))}
-            </div>
-            <p className="sample">Each coin is one made-up payment</p>
-          </div>
-        </section>
-
-        <section className="earlier" aria-labelledby="earlier">
-          <h2 id="earlier" data-reveal><Words>Finished projects</Words></h2>
-          <ul>
-            {earlier.map((item) => (
-              <li key={item.title} data-reveal>
-                <a href={item.href}>
-                  <Cover kind={item.cover} />
-                  <h3>{item.title}</h3>
-                  <p>{item.text}</p>
-                  <span>View the code</span>
-                </a>
-              </li>
-            ))}
-          </ul>
+          <a className="button" href="#contact">Tell me about your project</a>
         </section>
 
         <section className="about" id="about">
@@ -134,15 +116,6 @@ export default function Home() {
                 </div>
               ))}
             </dl>
-            <h3>Skills</h3>
-            <dl>
-              {skills.map((item) => (
-                <div key={item.title}>
-                  <dt>{item.title}</dt>
-                  <dd>{item.text}</dd>
-                </div>
-              ))}
-            </dl>
           </div>
         </section>
       </main>
@@ -155,7 +128,7 @@ export default function Home() {
         <div className="links">
           <a href={linkedin}>LinkedIn</a>
           <a href={github}>GitHub</a>
-          <a href="#top" style={{ marginLeft: "auto" } as CSSProperties}>Back to top</a>
+          <a href="#top">Back to top</a>
         </div>
       </footer>
       <ScrollEffects />

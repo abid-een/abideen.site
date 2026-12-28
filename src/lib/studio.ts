@@ -82,7 +82,6 @@ export function buildSet(scene: THREE.Scene, floorY: number, size: number) {
   floor.position.y = floorY;
   floor.receiveShadow = true;
   scene.add(floor);
-  return { floor };
 }
 
 /** A coin with a raised rim and a ridged edge. */

@@ -2,24 +2,28 @@
 
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
-import { createCoins } from "@/lib/coins";
-import { createSculptures } from "@/lib/sculptures";
+import type { StoryName } from "@/lib/content";
 import { clamp, studioLight } from "@/lib/studio";
 
-/** The 3D picture behind the page. It follows [data-journey], [data-steps] and [data-finale]. */
-export function Stage() {
+/**
+ * The 3D picture behind the page. On the home page it follows [data-journey], [data-stack] and
+ * [data-finale]. On a project page it tells that project's story along [data-steps].
+ */
+export function Stage({ story }: { story?: StoryName }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const canvas = ref.current;
+    if (!canvas) return;
     const track = document.querySelector<HTMLElement>("[data-journey]");
+    const shelf = document.querySelector<HTMLElement>("[data-stack]");
     const project = document.querySelector<HTMLElement>("[data-steps]");
     const finale = document.querySelector<HTMLElement>("[data-finale]");
-    if (!canvas || !track || !project || !finale) return;
-    const intro = track.querySelector<HTMLElement>("[data-intro]");
-    const where = track.querySelector<HTMLElement>("[data-where]");
-    const captions = [...track.querySelectorAll<HTMLElement>("[data-caption]")];
-    const labels = [...project.querySelectorAll<HTMLElement>("[data-group]")];
+    const intro = document.querySelector<HTMLElement>("[data-intro]");
+    const where = document.querySelector<HTMLElement>("[data-where]");
+    const captions = [...document.querySelectorAll<HTMLElement>("[data-caption]")];
+    const labels = [...document.querySelectorAll<HTMLElement>("[data-label]")];
+    const kinds = [...document.querySelectorAll<HTMLElement>("[data-kind]")];
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     let renderer: THREE.WebGLRenderer | null = null;
@@ -28,8 +32,11 @@ export function Stage() {
     } catch {
       // The page still reads well without the picture.
     }
-    let sculptures: Awaited<ReturnType<typeof createSculptures>> | null = null;
-    let coins: ReturnType<typeof createCoins> | null = null;
+    let sculptures: Awaited<ReturnType<typeof import("@/lib/sculptures").createSculptures>> | null = null;
+    let blocks: ReturnType<typeof import("@/lib/stackScene").createStack> | null = null;
+    let swarm: ReturnType<typeof import("@/lib/swarm").createSwarm> | null = null;
+    let kind = -1;
+    let hovered = -1;
     let width = 1;
     let height = 1;
     let frame = 0;
@@ -52,11 +59,11 @@ export function Stage() {
       tilt.x += tilt.vx * delta;
       tilt.y += tilt.vy * delta;
 
-      const box = track.getBoundingClientRect();
-      const middle = project.getBoundingClientRect();
-      const end = finale.getBoundingClientRect();
-      const opening = box.bottom > 0;
-      const ending = end.top < height;
+      const box = track?.getBoundingClientRect();
+      const row = shelf?.getBoundingClientRect();
+      const middle = project?.getBoundingClientRect();
+      const opening = !!box && box.bottom > 0;
+      const ending = !!finale && finale.getBoundingClientRect().top < height;
       if (opening) {
         const goal = clamp(-box.top / (box.height - height)) * captions.length;
         stage = stage < 0 || still ? goal : stage + (goal - stage) * (1 - Math.exp(-delta * 7));
@@ -83,9 +90,17 @@ export function Stage() {
           stage: ending ? 0 : stage,
           intro: still ? 2 : (time - born) / 1.5,
         });
-      } else if (renderer && coins && middle.top < height && middle.bottom > 0) {
+      } else if (renderer && blocks && row && row.top < height && row.bottom > 0) {
+        // Groups take turns to stand up until the pointer picks one.
+        const next = hovered >= 0 ? hovered : still || row.top > height * 0.3 ? -1 : Math.floor(time / 2.6) % kinds.length;
+        if (next !== kind) {
+          kind = next;
+          kinds.forEach((el, i) => el.classList.toggle("on", i === kind));
+        }
+        blocks(renderer, { width, height, time, delta, pointerX: pointer.x, pointerY: pointer.y, group: kind, still });
+      } else if (renderer && swarm && middle && middle.top < height && middle.bottom > 0) {
         const step = Math.min(3, Math.floor(clamp(-middle.top / (middle.height - height)) * 4));
-        coins(renderer, { width, height, time, delta, step, pointerX: pointer.x, pointerY: pointer.y, labels, still });
+        swarm(renderer, { width, height, time, delta, step, pointerX: pointer.x, pointerY: pointer.y, labels, still });
       }
       if (!still && !gone) request();
     };
@@ -113,13 +128,37 @@ export function Stage() {
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       const light = studioLight(renderer);
-      coins = createCoins(light);
-      createSculptures(light).then((render) => {
-        if (gone) return;
-        sculptures = render;
-        request();
-      }, console.error);
+      const ready = () => {
+        if (!gone) request();
+      };
+      if (story) {
+        import("@/lib/swarm").then(({ createSwarm }) => {
+          swarm = createSwarm(light, story);
+          ready();
+        }, console.error);
+      } else {
+        import("@/lib/sculptures").then(({ createSculptures }) => createSculptures(light)).then((render) => {
+          sculptures = render;
+          ready();
+        }, console.error);
+        // The names on the blocks look best in the page's font, but don't have to wait for it for ever.
+        const font = document.fonts.load('600 100px "Geologica Variable"', "Python").catch(() => null);
+        Promise.all([import("@/lib/stackScene"), font]).then(([{ createStack }]) => {
+          blocks = createStack(light);
+          ready();
+        }, console.error);
+      }
     }
+    const enter = (event: Event) => {
+      hovered = kinds.indexOf(event.currentTarget as HTMLElement);
+    };
+    const leave = () => {
+      hovered = -1;
+    };
+    kinds.forEach((el) => {
+      el.addEventListener("pointerenter", enter);
+      el.addEventListener("pointerleave", leave);
+    });
     resize();
     addEventListener("scroll", request, { passive: true });
     addEventListener("pointermove", move, { passive: true });
@@ -130,9 +169,13 @@ export function Stage() {
       removeEventListener("scroll", request);
       removeEventListener("pointermove", move);
       removeEventListener("resize", resize);
+      kinds.forEach((el) => {
+        el.removeEventListener("pointerenter", enter);
+        el.removeEventListener("pointerleave", leave);
+      });
       renderer?.dispose();
     };
-  }, []);
+  }, [story]);
 
   return <canvas ref={ref} className="scene" aria-hidden="true" />;
 }

@@ -5,12 +5,12 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { loadModels, type Model } from "@/lib/models";
 import { buildSet, clamp, coinGeometry, dice, GOLD, mix, smooth } from "@/lib/studio";
 
-// Where each model stands on stage, and how large it is in the opening row.
+// How each model stands on its own, and its place and scale in the opening scene.
 const POSES = [
-  { size: 0.98, yaw: -0.5, y: -1.95, row: 0.43 },
-  { size: 1.04, yaw: -0.72, y: -1.95, row: 0.44 },
-  { size: 3.35, yaw: -0.5, y: -0.95, row: 0.5 },
-  { size: 0.98, yaw: 0.45, y: 0.02, row: 0.46 },
+  { size: 0.98, yaw: -0.5, y: -1.95, x: -1.0, z: -1.9, small: 0.74 },
+  { size: 1.04, yaw: -0.72, y: -1.95, x: -0.75, z: 1.5, small: 0.6 },
+  { size: 3.35, yaw: -0.5, y: -0.95, x: 1.55, z: 1.2, small: 0.62 },
+  { size: 0.98, yaw: 0.45, y: 0.02, x: 1.75, z: -1.3, small: 0.6 },
 ];
 const FLOOR = -1.95;
 const PIECES = 3600;
@@ -183,7 +183,7 @@ export async function createSculptures(environment: THREE.Texture) {
   const scene = new THREE.Scene();
   scene.environment = environment;
   const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 100);
-  const { floor } = buildSet(scene, FLOOR, 13);
+  buildSet(scene, FLOOR, 13);
   const root = new THREE.Group();
   scene.add(root);
   const models = (await loadModels()).map(mount);
@@ -194,7 +194,7 @@ export async function createSculptures(environment: THREE.Texture) {
   root.add(coins.mesh);
   const last = POSES.length - 1;
 
-  /** stage 0 shows all four in a row, stage 1 to 4 one each, and whatever is between is the move. */
+  /** stage 0 shows all four as one scene, stage 1 to 4 one each, and whatever is between is the move. */
   return function render(renderer: THREE.WebGLRenderer, { width, height, stage, time, tiltX, tiltY, intro, ending }: View) {
     const tall = height > width;
     const open = smooth(clamp(stage / 0.6));
@@ -204,30 +204,31 @@ export async function createSculptures(environment: THREE.Texture) {
     const moving = stage > 1 && move > 0 && move < 0.99;
 
     camera.aspect = width / height;
-    const far = tall ? mix(23, 22.5, open) : 13.4;
-    camera.position.set(0, mix(1.1, 1.5, open), far);
+    // On a phone, stand far enough back for the whole scene to fit the width.
+    const fit = Math.max(22.5, 6.3 / (2 * Math.tan((13 * Math.PI) / 180) * camera.aspect));
+    const far = tall ? mix(fit, 22.5, open) : ending ? 16 : 13.4;
+    const home = 1 - open;
+    camera.position.set(0, mix(3.1, 1.5, open), far);
     camera.lookAt(0, 0, 0);
     // Slide the picture, not the camera, so the perspective stays straight on.
-    const aside = tall ? 0 : 0.17 * open;
-    const down = tall ? mix(ending ? 0.15 : 0.25, -0.1, open) : mix(0.235, -0.01, open);
+    const aside = tall ? 0 : mix(ending ? 0 : 0.2, 0.17, open);
+    const down = tall ? mix(ending ? 0.12 : 0.2, -0.1, open) : mix(ending ? 0.13 : 0.03, -0.01, open);
     camera.setViewOffset(width, height, -aside * width, -down * height, width, height);
 
-    root.rotation.y = open * (Math.sin(time * 0.35) * 0.22 + tiltX * 0.55) + tiltX * 0.04;
-    root.rotation.x = tiltY * 0.16;
-    (floor.material as THREE.MeshStandardMaterial).opacity = open;
+    root.rotation.y = mix(Math.sin(time * 0.25) * 0.1 + tiltX * 0.22, Math.sin(time * 0.35) * 0.22 + tiltX * 0.55, open);
+    root.rotation.x = tiltY * mix(0.05, 0.16, open);
 
-    // The row fits the width of the screen, or becomes two by two on a phone.
-    const room = 2 * Math.tan((13 * Math.PI) / 180) * far * camera.aspect;
     models.forEach((model, i) => {
       const { group, cut } = model;
-      const slot = tall ? { x: (i % 2 ? 0.25 : -0.25) * room, y: i < 2 ? 0.95 : -1.25 } : { x: ((i - 1.5) / 4) * Math.min(room, 11.5), y: 0 };
-      const small = POSES[i].row * (tall ? Math.min(1, room / 5.2) : Math.min(1, room / 10.5));
+      const { x, z, small } = POSES[i];
       const enter = smooth(clamp(intro * 1.6 - i * 0.2));
-      const toStage = i === 0 ? open : 0;
-      group.position.set(mix(slot.x, 0, toStage), mix(slot.y - (1 - enter) * 1.2, 0, toStage), 0);
-      group.scale.setScalar(mix(small, 1, stage >= 1 ? 1 : toStage));
-      if (stage >= 1) group.position.set(0, 0, 0);
-      group.rotation.y = (1 - (stage >= 1 ? 1 : toStage)) * (Math.sin(time * 0.5 + i * 1.3) * 0.35 + tiltX * 0.5 + (1 - enter) * 2);
+      // The first model walks to the middle while the others leave.
+      const away = i && stage < 1 ? 1 : home;
+      const scale = mix(1, small, away);
+      group.scale.setScalar(scale);
+      // Scaling happens around the middle, so lower the model until it stands on the floor again.
+      group.position.set(x * away, FLOOR * (1 - scale), z * away);
+      group.rotation.y = away * (1 - enter) * 1.2;
       if (stage < 1) cut.value = i === 0 ? enter : enter * (1 - smooth(clamp(stage / 0.5)));
       else if (i === from) cut.value = 1 - clamp(move / 0.4);
       else if (i === from + 1) cut.value = clamp((move - 0.6) / 0.38);

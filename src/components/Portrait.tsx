@@ -54,7 +54,7 @@ export function Portrait() {
         bead.width = bead.height = size;
         const c = bead.getContext("2d")!;
         c.fillStyle = metal(k);
-        c.arc(size / 2, size / 2, (0.2 + 0.34 * k) * scale, 0, 6.284);
+        c.arc(size / 2, size / 2, (0.3 + 0.3 * k) * scale, 0, 6.284);
         c.fill();
         return bead;
       });

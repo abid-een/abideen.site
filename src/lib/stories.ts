@@ -1,7 +1,9 @@
-import { BoxGeometry } from "three";
+import { BoxGeometry, Group, Mesh, MeshStandardMaterial } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { StoryName } from "@/lib/content";
+import { dress } from "@/lib/finish";
+import { truck } from "@/lib/models";
 import type { Story } from "@/lib/swarm";
 import { BRONZE, coinGeometry, GOLD } from "@/lib/studio";
 
@@ -191,4 +193,143 @@ const patients: Story = {
   },
 };
 
-export const stories: Record<StoryName, Story> = { payments, records, patients };
+/* Fleet: crates wait in the yard, go into the truck, travel, and end as three stacks. */
+const TRIPS = [
+  { text: "Delivered", count: 14, color: GOLD },
+  { text: "On the way", count: 6, color: STEEL },
+  { text: "Waiting", count: 4, color: BRONZE },
+];
+const CRATES = 24;
+const CRATE = 0.38;
+
+const fleet: Story = {
+  count: CRATES,
+  geometry: () => new RoundedBoxGeometry(0.46, CRATE, 0.46, 3, 0.04),
+  half: 0.02,
+  color: BRONZE,
+  prop: () => {
+    const { root, live } = truck();
+    const paint = new MeshStandardMaterial({ metalness: 1, vertexColors: true });
+    dress(paint, { value: 1 }, true, false);
+    root.traverse((node) => {
+      if (!(node instanceof Mesh)) return;
+      node.material = paint;
+      node.castShadow = node.receiveShadow = true;
+    });
+    const object = new Group();
+    object.add(root);
+    object.scale.setScalar(0.86);
+    let rolled = 0;
+    let speed = 0;
+    let back = 0;
+    return {
+      object,
+      update(step, _time, delta, still) {
+        const k = still ? 1 : 1 - Math.exp(-delta * 2.5);
+        speed += ((step === 2 ? 1 : 0) - speed) * k;
+        back += ((step === 3 ? 1 : 0) - back) * k;
+        rolled += still ? 0 : delta * speed * 3;
+        live?.(rolled, speed);
+        object.position.set(0.25 + back * 0.3, 0, step === 2 ? -0.6 * speed - 1.3 * (1 - speed) : -1.3 - back * 0.9);
+      },
+    };
+  },
+  views: [
+    { high: 0.34, turn: 0.32, jump: 0.3, labels: [{ text: "Orders", count: CRATES, x: 0, y: 0.1, z: 2.75 }] },
+    { high: 0.34, turn: 0.5, jump: 0 },
+    { high: 0.24, turn: -0.3, jump: 0 },
+    { high: 0.3, turn: 0.12, jump: 0.15, labels: TRIPS.map((t, i) => ({ text: t.text, count: t.count, x: (i - 1) * 1.6, y: 0.1, z: 2.3 })) },
+  ],
+  goal(i, step, time, { a, b }) {
+    if (step === 0) {
+      return { x: ((i % 8) - 3.5) * 0.6, y: CRATE / 2, z: 0.75 + Math.floor(i / 8) * 0.62, yaw: (a - 0.5) * 0.3, color: [STEEL, SILVER, BRONZE][Math.floor(i / 8)] };
+    }
+    if (step === 1) {
+      // Along the front, round the corner and up into the back of the trailer.
+      const k = ((i / CRATES + time * 0.05) % 1) * 4;
+      const color = [STEEL, SILVER, BRONZE][i % 3];
+      if (k < 2) return { x: 2.4 - k * 2.7, y: CRATE / 2, z: 1.1, size: Math.min(1, k * 5), color };
+      if (k < 3) return { x: -3 - Math.sin((k - 2) * Math.PI) * 0.35, y: CRATE / 2, z: 1.1 - (k - 2) * 2.4, yaw: -(k - 2) * 1.57, color };
+      return { x: -3 + (k - 3) * 1.1, y: CRATE / 2 + Math.min(1, (k - 3) * 1.6) * 0.75, z: -1.3, yaw: -1.57, size: Math.min(1, (4 - k) * 4), color };
+    }
+    if (step === 2) {
+      // The crates are inside. These pieces are the marks on the road.
+      const line = i % 2;
+      const k = (Math.floor(i / 2) / 12 + time * 0.16) % 1;
+      return { x: 4 - k * 8, y: 0.02, z: line ? 0.55 : -1.75, size: Math.min(1, k * 8, (1 - k) * 8), tall: 0.08, color: line ? GOLD : SILVER };
+    }
+    let level = i;
+    let stack = 0;
+    while (level >= TRIPS[stack].count) level -= TRIPS[stack++].count;
+    const spot = level % 4;
+    return {
+      x: (stack - 1) * 1.6 + ((spot % 2) - 0.5) * 0.48, y: CRATE * (Math.floor(level / 4) + 0.5), z: 1.2 + (Math.floor(spot / 2) - 0.5) * 0.48,
+      yaw: (b - 0.5) * 0.08, color: TRIPS[stack].color,
+    };
+  },
+};
+
+/* Clinic: a calendar splits into three places, comes together round one patient, and opens on a phone. */
+const PLACES = [
+  { text: "Clinic", count: 14, color: STEEL },
+  { text: "Pharmacy", count: 12, color: BRONZE },
+  { text: "Lab", count: 9, color: SILVER },
+];
+const TILES = 35;
+const TILE = 0.14;
+
+const clinic: Story = {
+  count: TILES,
+  geometry: () => new RoundedBoxGeometry(0.52, TILE, 0.52, 3, 0.05),
+  half: TILE / 2,
+  color: SILVER,
+  prop: () => {
+    const object = new Mesh(new RoundedBoxGeometry(2.62, 4.3, 0.2, 5, 0.1), new MeshStandardMaterial({ color: 0x22252c, metalness: 1, roughness: 0.32 }));
+    object.castShadow = object.receiveShadow = true;
+    let up = 0;
+    return {
+      object,
+      update(step, _time, delta, still) {
+        up += ((step === 3 ? 1 : 0) - up) * (still ? 1 : 1 - Math.exp(-delta * 4));
+        object.visible = up > 0.02;
+        object.scale.set(1, Math.max(up, 0.01), 1);
+        object.position.set(0, 2.15 * up, -0.2);
+      },
+    };
+  },
+  views: [
+    { high: 0.62, turn: 0.22, jump: 0.35, labels: [{ text: "Booked", count: 12, x: 0, y: 0.1, z: 2.3 }] },
+    { high: 0.5, turn: -0.1, jump: 0.35, labels: PLACES.map((p, i) => ({ text: p.text, count: p.count, x: (i - 1) * 1.95, y: 0.1, z: 1.95 })) },
+    { high: 0.5, turn: 0.2, jump: 0.2 },
+    { high: 0.2, turn: -0.32, jump: 0 },
+  ],
+  goal(i, step, time, { a }) {
+    const booked = (i * 11) % TILES < 12;
+    if (step === 0) {
+      return { x: ((i % 7) - 3) * 0.62, y: TILE / 2 + (booked ? 0.16 + Math.sin(time * 1.2 + i) * 0.03 : 0), z: (Math.floor(i / 7) - 2) * 0.62, color: booked ? GOLD : 0x59606e };
+    }
+    let inside = i;
+    let place = 0;
+    while (inside >= PLACES[place].count) inside -= PLACES[place++].count;
+    const { color } = PLACES[place];
+    if (step === 1) {
+      return { x: (place - 1) * 1.95 + ((inside % 3) - 1) * 0.56, y: TILE / 2, z: (Math.floor(inside / 3) - 2) * 0.58 + 0.2, yaw: (a - 0.5) * 0.1, color };
+    }
+    if (step === 2) {
+      if (!i) return { x: 0, y: 0.75 + Math.sin(time) * 0.08, z: 0, tilt: 0.5, yaw: time * 0.4, size: 2.1, color: GOLD };
+      // One ring per place, turning round the patient in the middle
+      const n = inside - (place ? 0 : 1);
+      const total = PLACES[place].count - (place ? 0 : 1);
+      const angle = (n / total) * Math.PI * 2 + time * (place % 2 ? -0.22 : 0.22);
+      const far = 1.15 + place * 0.68;
+      return { x: Math.cos(angle) * far, y: TILE / 2 + 0.05, z: Math.sin(angle) * far * 0.9, yaw: -angle, size: 0.72, color: [STEEL, SILVER, BRONZE][place] };
+    }
+    const row = Math.floor(i / 5);
+    return {
+      x: ((i % 5) - 2) * 0.46, y: 3.72 - row * 0.52, z: -0.05, tilt: Math.PI / 2, size: 0.78,
+      color: row === 0 ? GOLD : [STEEL, 0x59606e, SILVER, 0x59606e, BRONZE, 0x59606e][row - 1],
+    };
+  },
+};
+
+export const stories: Record<StoryName, Story> = { payments, records, patients, fleet, clinic };

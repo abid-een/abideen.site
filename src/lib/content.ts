@@ -11,12 +11,14 @@ export const industries: { name: string; job?: string; text: string; project?: s
   },
   {
     name: "Logistics",
-    job: "Fleet data",
-    text: "I worked with data from companies that run vehicle fleets.",
+    job: "Fleet and freight",
+    text: "Trips, routes, fuel, repairs and freight bills for a trucking business, built on Frappe and ERPNext, with a Flutter app for the drivers.",
+    project: "trucks-on-the-road",
   },
   {
     name: "Manufacturing",
-    text: "I worked with data from manufacturing companies.",
+    job: "Stock and orders",
+    text: "A smaller part of my work: keeping track of inventory and orders.",
   },
   {
     name: "Fintech",
@@ -31,7 +33,7 @@ export const stack: { name: string; text: string; items: string[] }[] = [
   { name: "Data engineering", text: "Migration scripts in Python, master data in MySQL, and slow queries rewritten to run faster", items: ["Python", "SQL", "MySQL", "pandas"] },
   { name: "Big data, learning now", text: "For my payments project: Kafka brings payments in, PySpark and Delta Lake clean and store them, Airflow runs the weekly load", items: ["PySpark", "Delta Lake", "Databricks", "Airflow", "Kafka"] },
   { name: "App development", text: "Flutter for the app on the phone, Django for its database, sign-in and API", items: ["Flutter", "Django"] },
-  { name: "Business systems", text: "ERPNext for accounts, sales and stock, with custom forms and scripts written in Frappe", items: ["Frappe", "ERPNext"] },
+  { name: "Business systems", text: "ERPNext for accounts, stock and orders, HRMS for staff and payroll, and my own forms and scripts in Frappe", items: ["Frappe", "ERPNext"] },
   { name: "Everyday tools", text: "Git for every change, Docker to run the same database and services on any computer", items: ["Git", "Docker"] },
 ];
 
@@ -41,8 +43,8 @@ export const services: { kind: FigureKind; title: string; text: string; tools: s
   {
     kind: "app",
     title: "Mobile apps",
-    text: "One Flutter codebase that gives you both the Android and the iPhone app, connected to your own server.",
-    tools: "Flutter",
+    text: "One Flutter codebase for Android, iPhone and the web. I’ve built one for truck drivers that marks attendance by location.",
+    tools: "Flutter, Firebase Cloud Messaging",
   },
   {
     kind: "api",
@@ -53,8 +55,8 @@ export const services: { kind: FigureKind; title: string; text: string; tools: s
   {
     kind: "erp",
     title: "Business systems",
-    text: "ERPNext set up for how you sell, buy and keep accounts. Where it doesn’t fit, I add forms, reports and automatic steps in Frappe.",
-    tools: "Frappe, ERPNext",
+    text: "ERPNext and HRMS set up for how you sell, keep accounts and pay staff. Where they don’t fit, I add forms and automatic steps in Frappe.",
+    tools: "Frappe, ERPNext, HRMS",
   },
   {
     kind: "migrate",
@@ -64,7 +66,7 @@ export const services: { kind: FigureKind; title: string; text: string; tools: s
   },
 ];
 
-export type StoryName = "payments" | "records" | "patients";
+export type StoryName = "payments" | "records" | "patients" | "fleet" | "clinic";
 
 export type Project = {
   slug: string;
@@ -235,6 +237,162 @@ WHERE same_name + same_birthday + same_phone >= 2`,
     ],
   },
   {
+    slug: "trucks-on-the-road",
+    story: "fleet",
+    title: "Trucks on the road",
+    line: "One order becomes a truck, a driver, a route, a pile of papers and a bill.",
+    status: "Built for a trucking business",
+    facts: [
+      { title: "What it covers", text: "Trips, freight, fuel, repairs and drivers" },
+      { title: "Used on", text: "The office computer and the driver’s phone" },
+      { title: "Built with", text: "Frappe, ERPNext, HRMS, Flutter, FCM" },
+    ],
+    steps: [
+      { name: "Book", text: "An order becomes a trip, with a truck, a driver, a route and a lorry receipt for the goods." },
+      { name: "Load", text: "Loading is recorded before the truck leaves, and unloading when it arrives." },
+      { name: "Drive", text: "The driver works from a phone app. It handles deliveries, and sends the location along with the attendance." },
+      { name: "Settle", text: "Freight comes in, and fuel and repairs go out. Put together, they show what a truck really earns." },
+    ],
+    sample: "Each crate is one made-up order",
+    chapters: [
+      {
+        title: "Everyone asks about the same truck",
+        text: [
+          "The customer wants to know where the goods are. Accounts wants the freight amount. The workshop wants to know when the truck was last repaired, and HR wants to know if the driver worked on Sunday.",
+          "When each of them keeps a separate register, four people have four answers. This system keeps one.",
+        ],
+      },
+      {
+        title: "What I worked on",
+        text: [],
+        list: [
+          { title: "Trips and routes", text: "Setting the route, appointing the driver, and following the delivery." },
+          { title: "LR and GDM", text: "The papers that travel with the goods. An LR, or lorry receipt, says who sent what to whom." },
+          { title: "Loading, unloading and freight", text: "What went on, what came off, and what the customer pays for the trip." },
+          { title: "Fuel and maintenance", text: "What each truck uses, and what has been repaired." },
+          { title: "Customers and staff", text: "A CRM for the customers. HR and Indian payroll for the drivers and the office." },
+          { title: "The driver’s app", text: "Deliveries, attendance with the phone’s location, and notifications." },
+        ],
+      },
+      {
+        title: "Which tool does which job",
+        text: ["ERPNext already knows invoices and customers, and HRMS already knows staff. The trucking parts were built for this business on Frappe, the framework under both."],
+        table: {
+          caption: "The parts of the system",
+          head: ["Part", "Built on"],
+          rows: [
+            ["Trips, routes, LR, GDM, freight", "Frappe"],
+            ["Customers and accounts", "ERPNext"],
+            ["Drivers, attendance", "HRMS"],
+            ["Salaries", "india_payroll"],
+            ["Driver’s app", "Flutter"],
+            ["Notifications to the phone", "Firebase Cloud Messaging (FCM)"],
+          ],
+        },
+      },
+      {
+        title: "A small pipeline you can run",
+        text: [
+          "Trips, fuel bills and phone locations are three separate lists, and none of them names the others properly. This example takes 200 made-up trips and turns the three lists into one table of what each trip earned.",
+        ],
+        code: {
+          caption: "What it prints",
+          text: `in         200 trips, 202 fuel bills, 2194 locations
+fuel       198 bills kept
+check      B031, Truck 01: 992 litres is more than a tank holds
+check      T031: no fuel bill
+check      T089: no fuel bill
+check      T045: sheet says 590 km, phone saw 236 km
+out        200 trips, freight 4,780,275, fuel 1,770,831
+checked    every fuel bill counted exactly once`,
+        },
+      },
+      {
+        title: "The join that matters",
+        text: ["A fuel bill names the truck, but not the trip. The time it was filled says which trip it belongs to."],
+        code: {
+          caption: "Matching bills to trips by time",
+          text: `SELECT t.trip, t.truck, t.km,
+       round(t.tonnes * t.rate)       AS freight,
+       coalesce(sum(f.rupees), 0)     AS fuel,
+       round(t.km / sum(f.litres), 1) AS km_per_litre
+FROM raw_trip t
+LEFT JOIN fuel f
+  ON f.truck = t.truck
+ AND f.filled_at BETWEEN t.left_at AND t.back_at
+GROUP BY t.trip, t.truck, t.km, t.tonnes, t.rate`,
+          href: "https://github.com/abid-een/abideen.site/blob/main/examples/trucks_on_the_road.py",
+        },
+      },
+      {
+        title: "Mistakes it finds",
+        text: ["I hid four kinds of mistake in the made-up data. A total that looks right can still be built on all of them."],
+        list: [
+          { title: "A bill typed in twice", text: "Three bills appear two times. The bill number decides, so each one counts once." },
+          { title: "A decimal point too far", text: "992 litres won’t fit in the tank. The bill goes on a list for a person to check, and trip T031 shows no fuel until then." },
+          { title: "A bill nobody handed in", text: "A trip with no fuel looks like the best trip of the month. A LEFT JOIN keeps it visible, so someone can ask." },
+          { title: "A phone that died on the way", text: "The trip sheet says 590 km and the phone saw 236. Either one could be wrong, so it’s shown and not corrected." },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "one-clinic-platform",
+    story: "clinic",
+    title: "The whole clinic, connected",
+    line: "A visit to the doctor also means a pharmacy and a lab. This platform covers all three, and gives the patient a view of their own.",
+    status: "Freelance, in progress",
+    facts: [
+      { title: "What it is", text: "A clinic management platform (SaaS)" },
+      { title: "Runs on", text: "Web, Android and iPhone" },
+      { title: "Built with", text: "Django, Flutter, ERPNext, HRMS" },
+    ],
+    steps: [
+      { name: "Book", text: "It starts with an appointment at the clinic." },
+      { name: "Work", text: "The clinic, the pharmacy and the diagnostic lab each get their own part of the platform." },
+      { name: "Connect", text: "What the three of them do is about the same person, so it’s kept around the patient." },
+      { name: "Open", text: "Patients have their own portal, in a browser, on Android or on iPhone." },
+    ],
+    sample: "Each tile is made up",
+    chapters: [
+      {
+        title: "One illness, three counters",
+        text: [
+          "Someone sees a doctor, buys the medicine next door and has blood taken across the street. Each place writes down its own part, and the patient carries the paper from one to the next.",
+        ],
+      },
+      {
+        title: "What I’m building",
+        text: [
+          "A platform that clinics, pharmacies and diagnostic labs subscribe to. It’s freelance work and still in progress, so the client’s name and the screens stay private for now.",
+        ],
+        table: {
+          caption: "Who uses which part",
+          head: ["Part", "Who it’s for"],
+          rows: [
+            ["Appointments", "Clinics"],
+            ["Pharmacy", "Pharmacies"],
+            ["Diagnostics", "Labs"],
+            ["Patient portal", "Patients"],
+            ["Platform portal and HR", "The company that runs the platform"],
+          ],
+        },
+      },
+      {
+        title: "Two systems, on purpose",
+        text: [],
+        list: [
+          { title: "Django and Flutter for the product", text: "This is the part clinics and patients will open every day. Django holds the data and the rules, and Flutter shows it." },
+          { title: "ERPNext and HRMS for the company", text: "The team behind the platform needs its own portal and its own HR. ERPNext already does that well, so there’s no reason to write it again." },
+        ],
+      },
+      {
+        title: "One app, three places",
+        text: ["The same Flutter code becomes the website, the Android app and the iPhone app. A new screen is written once and reaches everybody."],
+      },
+    ],
+  },
+  {
     slug: "payments-lakehouse",
     story: "payments",
     title: "Payments lakehouse",
@@ -308,7 +466,7 @@ WHERE same_name + same_birthday + same_phone >= 2`,
 ];
 
 export const history = [
-  { title: "Freelance", text: "Flutter apps, Django backends, Frappe and ERPNext" },
+  { title: "Freelance", text: "A clinic platform in Django and Flutter, and business systems on Frappe and ERPNext" },
   { title: "Audenberg Technologies, Kalaburagi", text: "Python pipelines, financial data migration, customer and patient master data, MySQL query tuning, and Frappe development" },
   { title: "Master of Computer Applications", text: "Sharnbasva University, August 2024" },
   { title: "Bachelor of Commerce", text: "Gulbarga University, November 2022" },

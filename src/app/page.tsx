@@ -84,8 +84,9 @@ export default function Home() {
         <section className="work" id="freelance">
           <h2 data-reveal><Words>Freelance work</Words></h2>
           <p className="lead" data-reveal>
-            I build mobile apps and business systems for clients. My data work helps here, because new software
-            usually starts with records that live somewhere else.
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a full page load runs the page transition */}
+            Right now I’m building a <a href="/projects/one-clinic-platform/">platform for clinics, pharmacies and
+            diagnostic labs</a>, with a portal for their patients. This is what I can build for you.
           </p>
           <ul>
             {services.map((item) => (

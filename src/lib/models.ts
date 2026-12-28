@@ -169,7 +169,7 @@ function hospital(): Model {
   return { root: kit.mesh() };
 }
 
-function truck(): Model {
+export function truck(): Model {
   const kit = new Kit();
   // Trailer, with the ribs of a shipping container
   const [t0, t1] = [-2.75, 0.92];
@@ -277,6 +277,49 @@ function vault(): Model {
   return { root, live: (time, amount) => { spin.rotation.z = -amount * (1 - Math.cos(time * 0.7)) * 1.3; } };
 }
 
+/** Scales of justice. The beam tips a little and the pans stay level. */
+function scales(): Model {
+  const kit = new Kit();
+  kit.box(2.1, 0.16, 2.1, DARK, [0, 0.08, 0], 0.03).box(1.7, 0.16, 1.7, STEEL, [0, 0.24, 0], 0.03);
+  kit.lathe([[0, 0.32], [0.62, 0.32], [0.62, 0.4], [0.5, 0.48], [0.24, 0.56], [0.15, 0.72], [0.12, 1], [0.1, 2.9], [0.17, 2.96], [0.17, 3.04], [0.1, 3.1], [0.1, 3.36], [0, 3.36]], GOLD, undefined, 72);
+  for (const y of [1.1, 1.18, 2.7]) kit.add(new THREE.TorusGeometry(0.125, 0.03, 14, 56), SILVER, { at: [0, y, 0], turn: [Math.PI / 2, 0, 0] });
+
+  const beam = new Kit();
+  beam.rod(0.05, 2.9, GOLD, [0, 0, 0], [0, 0, Math.PI / 2], 24).rod(0.15, 0.3, SILVER, [0, 0, 0], [Math.PI / 2, 0, 0], 40);
+  beam.add(new THREE.SphereGeometry(0.12, 32, 20), GOLD, { at: [0, 0.32, 0] }).rod(0.03, 0.3, GOLD, [0, 0.15, 0], undefined, 16);
+  for (const x of [-1.45, 1.45]) beam.add(new THREE.SphereGeometry(0.085, 24, 16), GOLD, { at: [x, 0, 0] });
+  const arm = beam.mesh();
+  const swing = new THREE.Group();
+  swing.position.y = 3.3;
+  swing.add(arm);
+  const pans = [-1.45, 1.45].map((x) => {
+    const pan = new Kit();
+    pan.lathe([[0, -1.72], [0.3, -1.69], [0.54, -1.58], [0.64, -1.44], [0.68, -1.44], [0.58, -1.62], [0.32, -1.76], [0, -1.79]], GOLD, undefined, 72);
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2 + 0.5;
+      const top = new THREE.Vector3(0, -0.06, 0);
+      const end = new THREE.Vector3(Math.cos(a) * 0.65, -1.45, Math.sin(a) * 0.65);
+      const turn = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), top.clone().sub(end).normalize()));
+      const middle = top.clone().add(end).multiplyScalar(0.5);
+      pan.rod(0.014, top.distanceTo(end), SILVER, [middle.x, middle.y, middle.z], [turn.x, turn.y, turn.z], 8);
+    }
+    const hung = new THREE.Group();
+    hung.position.x = x;
+    hung.add(pan.mesh());
+    swing.add(hung);
+    return hung;
+  });
+  const root = new THREE.Group();
+  root.add(kit.mesh(), swing);
+  return {
+    root,
+    live: (time, amount) => {
+      swing.rotation.z = Math.sin(time * 0.9) * 0.11 * amount;
+      for (const pan of pans) pan.rotation.z = -swing.rotation.z;
+    },
+  };
+}
+
 /** The arm is a Universal Robots UR10e from MuJoCo Menagerie (BSD-3-Clause), see models/robot-license.txt. */
 async function robot(): Promise<Model> {
   const { scene } = await new GLTFLoader().loadAsync("models/robot.glb");
@@ -343,4 +386,4 @@ async function robot(): Promise<Model> {
 }
 
 /** In the order of the industries on the home page. */
-export const builders: (() => Model | Promise<Model>)[] = [hospital, truck, robot, vault];
+export const builders: (() => Model | Promise<Model>)[] = [hospital, truck, robot, vault, scales];

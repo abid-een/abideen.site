@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { MeshSurfaceSampler } from "three/examples/jsm/math/MeshSurfaceSampler.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { dress } from "@/lib/finish";
 import { builders, type Model } from "@/lib/models";
 import { buildSet, clamp, coinGeometry, dice, GOLD, mix, pause, smooth } from "@/lib/studio";
 
@@ -11,53 +12,12 @@ const POSES = [
   { size: 1.04, yaw: -0.72, y: -1.95, x: -0.75, z: 1.5, small: 0.6 },
   { size: 3.35, yaw: -0.5, y: -0.95, x: 1.55, z: 1.2, small: 0.62 },
   { size: 0.98, yaw: 0.45, y: 0.02, x: 1.75, z: -1.3, small: 0.6 },
+  { size: 1, yaw: -0.35, y: -1.95, x: 2.95, z: -0.2, small: 0.5 },
 ];
 const FLOOR = -1.95;
 const PIECES = 2600;
 
 export type View = { width: number; height: number; stage: number; time: number; tiltX: number; tiltY: number; ending: boolean };
-
-const NOISE = /* glsl */ `
-float hash31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
-float lump(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
- return mix(mix(mix(hash31(i),hash31(i+vec3(1,0,0)),f.x),mix(hash31(i+vec3(0,1,0)),hash31(i+vec3(1,1,0)),f.x),f.y),
- mix(mix(hash31(i+vec3(0,0,1)),hash31(i+vec3(1,0,1)),f.x),mix(hash31(i+vec3(0,1,1)),hash31(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
-
-/**
- * Gives a material the model's own finishes and, if asked, a cut: 0 hides the model, 1 shows all of it,
- * and the cut line glows. The cut is slow to draw, so whole models use a material without it.
- */
-function dress(material: THREE.Material, cut: { value: number }, solid: boolean, cuts: boolean) {
-  material.customProgramCacheKey = () => `model-${solid}-${cuts}`;
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.uCut = cut;
-    shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nattribute vec3 rest;\nattribute vec2 look;\nvarying vec3 vRest;\nvarying vec2 vLook;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvRest = rest;\nvLook = look;");
-    shader.fragmentShader = shader.fragmentShader.replace(
-      "#include <common>",
-      `#include <common>\nuniform float uCut;\nvarying vec3 vRest;\nvarying vec2 vLook;\n${cuts ? NOISE : ""}`,
-    );
-    if (cuts) {
-      shader.fragmentShader = shader.fragmentShader.replace(
-        "void main() {",
-        `void main() {
-          float edge = (uCut * 1.12 - .06) - (lump(vRest * 5.) * .45 + lump(vRest * 17.) * .15 + (vRest.y / 4.4 + .5) * .4);
-          if (edge < 0.) discard;`,
-      );
-    }
-    if (solid) {
-      shader.fragmentShader = shader.fragmentShader
-        .replace("#include <roughnessmap_fragment>", "float roughnessFactor = vLook.x;")
-        .replace(
-          "#include <emissivemap_fragment>",
-          `#include <emissivemap_fragment>
-          totalEmissiveRadiance += vColor * vLook.y;
-          ${cuts ? "totalEmissiveRadiance += vec3(1., .5, .16) * 3. * (1. - smoothstep(0., .035, edge));" : ""}`,
-        );
-    }
-  };
-}
 
 type Sculpture = Model & { group: THREE.Group; cut: { value: number }; surface: THREE.BufferGeometry; wear: (whole: boolean) => void };
 
@@ -137,12 +97,12 @@ async function buildPieces(models: Sculpture[]) {
       .replace(
         "#include <common>",
         `#include <common>
-        attribute vec3 spot0, spot1, spot2, spot3, tone0, tone1, tone2, tone3;
+        attribute vec3 spot0, spot1, spot2, spot3, spot4, tone0, tone1, tone2, tone3, tone4;
         attribute vec4 seed;
         uniform float uFrom, uMove, uTime;
         varying vec3 vTone;
-        vec3 pickSpot(float i){return i<.5?spot0:i<1.5?spot1:i<2.5?spot2:spot3;}
-        vec3 pickTone(float i){return i<.5?tone0:i<1.5?tone1:i<2.5?tone2:tone3;}
+        vec3 pickSpot(float i){return i<.5?spot0:i<1.5?spot1:i<2.5?spot2:i<3.5?spot3:spot4;}
+        vec3 pickTone(float i){return i<.5?tone0:i<1.5?tone1:i<2.5?tone2:i<3.5?tone3:tone4;}
         vec3 turn(vec3 v, vec3 k, float a){return v*cos(a)+cross(k,v)*sin(a)+k*dot(k,v)*(1.-cos(a));}`,
       )
       .replace(
@@ -201,7 +161,7 @@ function buildCoins() {
   };
 }
 
-/** Builds the four models first, so the page can show them. finish() then adds what the moves between them need. */
+/** Builds the models first, so the page can show them. finish() then adds what the moves between them need. */
 export async function createSculptures(environment: THREE.Texture, compile: (scene: THREE.Scene, camera: THREE.Camera) => Promise<unknown>) {
   const scene = new THREE.Scene();
   scene.environment = environment;
@@ -233,7 +193,7 @@ export async function createSculptures(environment: THREE.Texture, compile: (sce
     pieces = made;
   };
 
-  /** stage 0 shows all four as one scene, stage 1 to 4 one each, and whatever is between is the move. */
+  /** stage 0 shows all models as one scene, stage 1 to 5 one each, and whatever is between is the move. */
   const render = (renderer: THREE.WebGLRenderer, { width, height, stage, time, tiltX, tiltY, ending }: View) => {
     const tall = height > width;
     const open = smooth(clamp(stage / 0.6));
@@ -244,13 +204,13 @@ export async function createSculptures(environment: THREE.Texture, compile: (sce
 
     camera.aspect = width / height;
     // On a phone, stand far enough back for the whole scene to fit the width.
-    const fit = Math.max(22.5, 6.3 / (2 * Math.tan((13 * Math.PI) / 180) * camera.aspect));
-    const far = tall ? mix(fit, 22.5, open) : ending ? 16 : 13.4;
+    const fit = Math.max(22.5, 7.1 / (2 * Math.tan((13 * Math.PI) / 180) * camera.aspect));
+    const far = tall ? mix(fit, 22.5, open) : ending ? 16 : mix(14.6, 13.4, open);
     const home = 1 - open;
     camera.position.set(0, mix(3.1, 1.5, open), far);
     camera.lookAt(0, 0, 0);
     // Slide the picture, not the camera, so the perspective stays straight on.
-    const aside = tall ? 0 : mix(ending ? 0 : 0.2, 0.17, open);
+    const aside = tall ? mix(-0.05, 0, open) : mix(ending ? 0 : 0.17, 0.17, open);
     const down = tall ? mix(ending ? 0.12 : 0.2, -0.1, open) : mix(ending ? 0.13 : 0.03, -0.01, open);
     camera.setViewOffset(width, height, -aside * width, -down * height, width, height);
 
@@ -285,7 +245,7 @@ export async function createSculptures(environment: THREE.Texture, compile: (sce
       pieces.uniforms.uMove.value = move;
       pieces.uniforms.uTime.value = time;
     }
-    coins.update(smooth(clamp((stage - 3.75) / 0.25)), time);
+    coins.update(smooth(clamp((stage - 3.75) / 0.25)) * smooth(clamp((4.4 - stage) / 0.2)), time);
     draw(renderer, camera, time);
   };
   return { render, finish };

@@ -18,6 +18,8 @@ export type Story = {
   /** Half the thickness of a piece lying flat. */
   half: number;
   color: number;
+  /** Something that stands among the pieces. */
+  prop?: () => { object: THREE.Object3D; update: (step: number, time: number, delta: number, still: boolean) => void };
   /** One entry per step: camera height, rotation, how far pieces jump under the pointer, and labels. */
   views: { high: number; turn: number; jump: number; labels?: { text: string; count: number; x: number; y: number; z?: number }[] }[];
   goal: (i: number, step: number, time: number, luck: Luck) => Goal;
@@ -43,6 +45,8 @@ export function createSwarm(environment: THREE.Texture, name: StoryName) {
   root.position.y = FLOOR;
   root.add(mesh);
   scene.add(root);
+  const prop = story.prop?.();
+  if (prop) root.add(prop.object);
 
   const pieces = Array.from({ length: story.count }, (_, i) => {
     const noise = (k: number) => Math.abs((Math.sin((i + 1) * k) * 43758.5453) % 1);
@@ -92,6 +96,7 @@ export function createSwarm(environment: THREE.Texture, name: StoryName) {
     const over = ray.ray.intersectPlane(ground, hit);
     if (over) root.worldToLocal(hit);
 
+    prop?.update(step, time, delta, still || !settled);
     const parts = still || !settled ? 1 : 2;
     pieces.forEach((piece, i) => {
       const to = story.goal(i, step, time, piece.luck);

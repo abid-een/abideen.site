@@ -98,9 +98,9 @@ export function Stage({ story }: { story?: StoryName }) {
           kinds.forEach((el, i) => el.classList.toggle("on", i === kind));
         }
         blocks(renderer, { width, height, time, delta, pointerX: pointer.x, pointerY: pointer.y, group: kind, still });
-      } else if (renderer && swarm && middle && middle.top < height && middle.bottom > 0) {
+      } else if (renderer && swarm && middle && middle.bottom > 0) {
         const step = Math.min(3, Math.floor(clamp(-middle.top / (middle.height - height)) * 4));
-        swarm(renderer, { width, height, time, delta, step, pointerX: pointer.x, pointerY: pointer.y, labels, still });
+        swarm(renderer, { width, height, time, delta, step, title: clamp(middle.top / height), pointerX: pointer.x, pointerY: pointer.y, labels, still });
       }
       if (!still && !gone) request();
     };

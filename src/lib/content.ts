@@ -24,13 +24,13 @@ export const industries: { name: string; job?: string; text: string }[] = [
   },
 ];
 
-/** Each group is one metal in the 3D picture. */
+/** Each domain is one metal and one tray in the 3D picture. */
 export const stack: { name: string; text: string; metal: number; items: string[] }[] = [
-  { name: "Data", text: "Pipelines, migrations and faster queries", metal: 0xf2ad35, items: ["Python", "SQL", "MySQL", "pandas"] },
-  { name: "Apps", text: "Mobile apps and the servers behind them", metal: 0xc4713a, items: ["Flutter", "Django"] },
-  { name: "Business systems", text: "Accounts, orders and stock in one place", metal: 0xc9d2df, items: ["Frappe", "ERPNext"] },
-  { name: "Tools", text: "Version control and repeatable setups", metal: 0x6f8fc4, items: ["Git", "Docker"] },
-  { name: "Learning now", text: "For the payments lakehouse", metal: 0x3a3d45, items: ["PySpark", "Delta Lake", "Databricks", "Airflow", "Kafka"] },
+  { name: "Data engineering", text: "Collects, cleans and moves data so that people can trust it", metal: 0xf2ad35, items: ["Python", "SQL", "MySQL", "pandas"] },
+  { name: "Big data, learning now", text: "Handles data that is too large or too fast for one computer", metal: 0x3a3d45, items: ["PySpark", "Delta Lake", "Databricks", "Airflow", "Kafka"] },
+  { name: "App development", text: "Mobile apps and the servers behind them", metal: 0xc4713a, items: ["Flutter", "Django"] },
+  { name: "Business systems", text: "Keeps a company’s accounts, orders and stock in one place", metal: 0xc9d2df, items: ["Frappe", "ERPNext"] },
+  { name: "Everyday tools", text: "Tracks every change and makes code run the same everywhere", metal: 0x6f8fc4, items: ["Git", "Docker"] },
 ];
 
 export type FigureKind = "app" | "api" | "erp" | "migrate";

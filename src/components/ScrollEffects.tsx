@@ -6,15 +6,24 @@ const clamp = (v: number) => Math.min(1, Math.max(0, v));
 
 /**
  * Drives the scroll effects from data attributes:
- * [data-reveal] fades in once, [data-steps] tracks the active step.
+ * [data-reveal] fades in once, [data-steps] tracks the active step,
+ * and the menu marks the section on screen.
  */
 export function ScrollEffects() {
   useEffect(() => {
     const steps = document.querySelector<HTMLElement>("[data-steps]");
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+    const links = [...document.querySelectorAll<HTMLAnchorElement>('.nav nav a[href^="#"]')];
+    const places = links.map((link) => document.querySelector(link.hash));
     let active = -1;
     const update = () => {
+      const here = places.findLastIndex((place) => place && place.getBoundingClientRect().top < innerHeight * 0.4);
+      links.forEach((link, i) => {
+        const box = places[i]?.getBoundingClientRect();
+        if (i === here && box && box.bottom > 0) link.setAttribute("aria-current", "true");
+        else link.removeAttribute("aria-current");
+      });
       if (!steps) return;
       const box = steps.getBoundingClientRect();
       const count = Number(steps.dataset.steps);

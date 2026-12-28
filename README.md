@@ -1,5 +1,7 @@
 # abideen.site
 
+[![Home page of abideen.site](public/og.png)](https://abideen.site)
+
 My portfolio: [abideen.site](https://abideen.site)
 
 A static Next.js site with three.js scenes. The hospital, truck and vault are drawn in code, and the coins, blocks and cards on the project pages move with a small spring simulation.

@@ -43,7 +43,8 @@ h3 { font-size: clamp(21px, 1.9vw, 32px); letter-spacing: -0.03em; line-height: 
   align-items: center;
   height: 64px;
   padding-inline: var(--gutter);
-  background: var(--dark);
+  /* Not quite solid: with a solid bar, Chromium cuts the same height off the bottom of the 3D canvas. */
+  background: #08090bfc;
   border-bottom: 1px solid var(--line);
 }
 .nav nav { display: flex; gap: clamp(14px, 2.2vw, 36px); }

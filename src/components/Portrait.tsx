@@ -13,11 +13,43 @@ const METAL = [
   [1, 255, 246, 226],
 ];
 
-function metal(k: number) {
-  const next = Math.max(1, METAL.findIndex(([at]) => at >= k));
-  const [a, ...from] = METAL[next - 1];
-  const [b, ...to] = METAL[next];
-  return `rgb(${from.map((v, i) => Math.round(v + ((to[i] - v) * (k - a)) / (b - a))).join(" ")})`;
+const stops = METAL.map(([, ...rgb]) => `vec3(${rgb.map((v) => (v / 255).toFixed(3)).join(",")})`);
+const VERTEX = `
+attribute vec4 bead;
+uniform vec2 size;
+uniform float scale;
+varying vec4 tone;
+varying float edge;
+void main() {
+  float k = bead.z;
+  vec3 color = k < .35 ? mix(${stops[0]}, ${stops[1]}, k / .35) : k < .65 ? mix(${stops[1]}, ${stops[2]}, (k - .35) / .3) : mix(${stops[2]}, ${stops[3]}, (k - .65) / .35);
+  tone = vec4(color, bead.w);
+  float wide = (.6 + .6 * k) * scale;
+  gl_PointSize = wide + 1.5;
+  edge = wide / (wide + 1.5) * .5;
+  gl_Position = vec4((bead.x + .5) / size.x * 2. - 1., 1. - (bead.y + .5) / size.y * 2., 0., 1.);
+}`;
+const FRAGMENT = `
+precision mediump float;
+varying vec4 tone;
+varying float edge;
+void main() {
+  float far = length(gl_PointCoord - .5);
+  float seen = clamp((edge - far) / max(.5 - edge, .02) + .5, 0., 1.) * tone.a;
+  gl_FragColor = vec4(tone.rgb * seen, seen);
+}`;
+
+function program(gl: WebGLRenderingContext) {
+  const made = gl.createProgram()!;
+  for (const [kind, text] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]] as const) {
+    const shader = gl.createShader(kind)!;
+    gl.shaderSource(shader, text);
+    gl.compileShader(shader);
+    gl.attachShader(made, shader);
+  }
+  gl.linkProgram(made);
+  gl.useProgram(made);
+  return made;
 }
 
 /** Portrait made of metal beads that fly into place and spring away from the pointer. */
@@ -26,8 +58,8 @@ export function Portrait() {
 
   useEffect(() => {
     const canvas = ref.current;
-    const ctx = canvas?.getContext("2d");
-    if (!canvas || !ctx) return;
+    const gl = canvas?.getContext("webgl", { antialias: false });
+    if (!canvas || !gl) return;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const dots: { x: number; y: number; level: number; dx: number; dy: number; vx: number; vy: number; ox: number; oy: number; wait: number }[] = [];
@@ -44,23 +76,18 @@ export function Portrait() {
       }
     });
 
-    // One picture per brightness. Copying these is much faster than drawing each circle.
-    let beads: HTMLCanvasElement[] = [];
-    const drawBeads = (scale: number) => {
-      beads = Array.from({ length: LEVELS + 1 }, (_, level) => {
-        const k = level / LEVELS;
-        const bead = document.createElement("canvas");
-        const size = Math.ceil(scale * 1.2) + 2;
-        bead.width = bead.height = size;
-        const c = bead.getContext("2d")!;
-        c.fillStyle = metal(k);
-        c.arc(size / 2, size / 2, (0.3 + 0.3 * k) * scale, 0, 6.284);
-        c.fill();
-        return bead;
-      });
-    };
+    // The graphics card draws all beads in one go. Only their positions are sent each frame.
+    const made = program(gl);
+    const data = new Float32Array(dots.length * 4);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
+    const slot = gl.getAttribLocation(made, "bead");
+    gl.enableVertexAttribArray(slot);
+    gl.vertexAttribPointer(slot, 4, gl.FLOAT, false, 0, 0);
+    gl.uniform2f(gl.getUniformLocation(made, "size"), portraitWidth, height);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
-    let scale = 1;
     let time = 0;
     let last = 0;
     let frame = 0;
@@ -73,8 +100,7 @@ export function Portrait() {
       last = now;
       time = still ? 9 : time + delta / 1.5;
       let moving = time < 1.9;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const half = beads[0].width / 2;
+      let at = 0;
       for (const p of dots) {
         let tx = 0;
         let ty = 0;
@@ -103,9 +129,14 @@ export function Portrait() {
         const k = Math.min(1, Math.max(0, time - p.wait));
         if (!k) continue;
         const away = (1 - k) ** 4;
-        ctx.globalAlpha = Math.min(1, k * 3);
-        ctx.drawImage(beads[p.level], (p.x + 0.5 + p.dx + p.ox * away) * scale - half, (p.y + 0.5 + p.dy + p.oy * away) * scale - half);
+        data[at++] = p.x + p.dx + p.ox * away;
+        data[at++] = p.y + p.dy + p.oy * away;
+        data[at++] = p.level / LEVELS;
+        data[at++] = Math.min(1, k * 3);
       }
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, data);
+      gl.drawArrays(gl.POINTS, 0, at / 4);
       if (moving) request();
       else last = 0;
     };
@@ -116,8 +147,8 @@ export function Portrait() {
     const resize = new ResizeObserver(() => {
       canvas.width = canvas.clientWidth * Math.min(devicePixelRatio, 2);
       canvas.height = (canvas.width * height) / portraitWidth;
-      scale = canvas.width / portraitWidth;
-      drawBeads(scale);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.uniform1f(gl.getUniformLocation(made, "scale"), canvas.width / portraitWidth);
       if (seen) request();
     });
     resize.observe(canvas);
@@ -126,7 +157,7 @@ export function Portrait() {
         if (!entry.isIntersecting) return;
         seen = true;
         view.disconnect();
-        if (beads.length) request();
+        request();
       },
       { threshold: 0.25 },
     );

@@ -35,7 +35,7 @@ export function createSwarm(environment: THREE.Texture, name: StoryName) {
   const scene = new THREE.Scene();
   scene.environment = environment;
   const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 100);
-  buildSet(scene, FLOOR, 16);
+  const draw = buildSet(scene, FLOOR, 16);
   const mesh = new THREE.InstancedMesh(story.geometry(), new THREE.MeshStandardMaterial({ metalness: 1, roughness: 0.32, envMapIntensity: 0.85 }), story.count);
   mesh.castShadow = mesh.receiveShadow = true;
   mesh.frustumCulled = false;
@@ -155,6 +155,6 @@ export function createSwarm(environment: THREE.Texture, name: StoryName) {
         el.style.transform = `translate(${(label.x * 0.5 + 0.5) * width}px, ${(0.5 - label.y * 0.5) * height}px) translate(-50%, -50%)`;
       });
     });
-    renderer.render(scene, camera);
+    draw(renderer, camera, time);
   };
 }

@@ -2,8 +2,8 @@ import * as THREE from "three";
 import { MeshSurfaceSampler } from "three/examples/jsm/math/MeshSurfaceSampler.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { loadModels, type Model } from "@/lib/models";
-import { buildSet, clamp, coinGeometry, dice, GOLD, mix, smooth } from "@/lib/studio";
+import { builders, type Model } from "@/lib/models";
+import { buildSet, clamp, coinGeometry, dice, GOLD, mix, pause, smooth } from "@/lib/studio";
 
 // How each model stands on its own, and its place and scale in the opening scene.
 const POSES = [
@@ -13,9 +13,9 @@ const POSES = [
   { size: 0.98, yaw: 0.45, y: 0.02, x: 1.75, z: -1.3, small: 0.6 },
 ];
 const FLOOR = -1.95;
-const PIECES = 3600;
+const PIECES = 2600;
 
-export type View = { width: number; height: number; stage: number; time: number; tiltX: number; tiltY: number; intro: number; ending: boolean };
+export type View = { width: number; height: number; stage: number; time: number; tiltX: number; tiltY: number; ending: boolean };
 
 const NOISE = /* glsl */ `
 float hash31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
@@ -23,21 +23,29 @@ float lump(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(mix(hash31(i),hash31(i+vec3(1,0,0)),f.x),mix(hash31(i+vec3(0,1,0)),hash31(i+vec3(1,1,0)),f.x),f.y),
  mix(mix(hash31(i+vec3(0,0,1)),hash31(i+vec3(1,0,1)),f.x),mix(hash31(i+vec3(0,1,1)),hash31(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
 
-/** Adds a cut to a material: 0 hides the model, 1 shows all of it, and the cut line glows. */
-function addCut(material: THREE.Material, cut: { value: number }, solid: boolean) {
+/**
+ * Gives a material the model's own finishes and, if asked, a cut: 0 hides the model, 1 shows all of it,
+ * and the cut line glows. The cut is slow to draw, so whole models use a material without it.
+ */
+function dress(material: THREE.Material, cut: { value: number }, solid: boolean, cuts: boolean) {
+  material.customProgramCacheKey = () => `model-${solid}-${cuts}`;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uCut = cut;
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nattribute vec3 rest;\nattribute vec2 look;\nvarying vec3 vRest;\nvarying vec2 vLook;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvRest = rest;\nvLook = look;");
-    shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", `#include <common>\nuniform float uCut;\nvarying vec3 vRest;\nvarying vec2 vLook;\n${NOISE}`)
-      .replace(
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <common>",
+      `#include <common>\nuniform float uCut;\nvarying vec3 vRest;\nvarying vec2 vLook;\n${cuts ? NOISE : ""}`,
+    );
+    if (cuts) {
+      shader.fragmentShader = shader.fragmentShader.replace(
         "void main() {",
         `void main() {
           float edge = (uCut * 1.12 - .06) - (lump(vRest * 5.) * .45 + lump(vRest * 17.) * .15 + (vRest.y / 4.4 + .5) * .4);
           if (edge < 0.) discard;`,
       );
+    }
     if (solid) {
       shader.fragmentShader = shader.fragmentShader
         .replace("#include <roughnessmap_fragment>", "float roughnessFactor = vLook.x;")
@@ -45,13 +53,13 @@ function addCut(material: THREE.Material, cut: { value: number }, solid: boolean
           "#include <emissivemap_fragment>",
           `#include <emissivemap_fragment>
           totalEmissiveRadiance += vColor * vLook.y;
-          totalEmissiveRadiance += vec3(1., .5, .16) * 3. * (1. - smoothstep(0., .035, edge)) * step(uCut, .995);`,
+          ${cuts ? "totalEmissiveRadiance += vec3(1., .5, .16) * 3. * (1. - smoothstep(0., .035, edge));" : ""}`,
         );
     }
   };
 }
 
-type Sculpture = Model & { group: THREE.Group; cut: { value: number }; surface: THREE.BufferGeometry };
+type Sculpture = Model & { group: THREE.Group; cut: { value: number }; surface: THREE.BufferGeometry; wear: (whole: boolean) => void };
 
 /** Poses a model, gives it the metal material and keeps a copy of its surface for placing blocks. */
 function mount(model: Model, i: number): Sculpture {
@@ -67,9 +75,12 @@ function mount(model: Model, i: number): Sculpture {
   group.updateMatrixWorld(true);
   const cut = { value: 1 };
   const material = new THREE.MeshStandardMaterial({ metalness: 1, vertexColors: true });
-  addCut(material, cut, true);
+  dress(material, cut, true, false);
+  const torn = new THREE.MeshStandardMaterial({ metalness: 1, vertexColors: true });
+  dress(torn, cut, true, true);
   const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
-  addCut(depth, cut, false);
+  dress(depth, cut, false, true);
+  const meshes: THREE.Mesh[] = [];
   const surfaces: THREE.BufferGeometry[] = [];
   group.traverse((node) => {
     if (!(node instanceof THREE.Mesh)) return;
@@ -77,14 +88,24 @@ function mount(model: Model, i: number): Sculpture {
     node.geometry.setAttribute("rest", posed.getAttribute("position"));
     surfaces.push(posed);
     node.material = material;
-    node.customDepthMaterial = depth;
+    meshes.push(node);
     node.castShadow = node.receiveShadow = true;
   });
-  return { ...model, group, cut, surface: mergeGeometries(surfaces) };
+  let was = true;
+  const wear = (whole: boolean) => {
+    if (whole === was) return;
+    was = whole;
+    for (const mesh of meshes) {
+      mesh.material = whole ? material : torn;
+      if (whole) delete (mesh as Partial<THREE.Mesh>).customDepthMaterial;
+      else mesh.customDepthMaterial = depth;
+    }
+  };
+  return { ...model, group, cut, wear, surface: mergeGeometries(surfaces) };
 }
 
 /** Small metal blocks that carry one model over to the next. */
-function buildPieces(models: Sculpture[]) {
+async function buildPieces(models: Sculpture[]) {
   const box = new RoundedBoxGeometry(1, 0.7, 1, 1, 0.14);
   const geometry = new THREE.InstancedBufferGeometry();
   geometry.index = box.index;
@@ -92,7 +113,8 @@ function buildPieces(models: Sculpture[]) {
   geometry.setAttribute("normal", box.getAttribute("normal"));
   geometry.instanceCount = PIECES;
   const random = dice(11);
-  models.forEach(({ surface }, m) => {
+  for (const [m, { surface }] of models.entries()) {
+    await pause();
     const sampler = new MeshSurfaceSampler(new THREE.Mesh(surface)).build();
     const color = new THREE.Color();
     const spots = Array.from({ length: PIECES }, () => {
@@ -104,7 +126,7 @@ function buildPieces(models: Sculpture[]) {
     spots.sort((a, b) => a.at.y - b.at.y + (a.at.x - b.at.x) * 0.25);
     geometry.setAttribute(`spot${m}`, new THREE.InstancedBufferAttribute(new Float32Array(spots.flatMap((s) => s.at.toArray())), 3));
     geometry.setAttribute(`tone${m}`, new THREE.InstancedBufferAttribute(new Float32Array(spots.flatMap((s) => s.color)), 3));
-  });
+  }
   geometry.setAttribute("seed", new THREE.InstancedBufferAttribute(Float32Array.from({ length: PIECES * 4 }, random), 4));
 
   const uniforms = { uFrom: { value: 0 }, uMove: { value: 0 }, uTime: { value: 0 } };
@@ -179,23 +201,40 @@ function buildCoins() {
   };
 }
 
-export async function createSculptures(environment: THREE.Texture) {
+/** Builds the four models first, so the page can show them. finish() then adds what the moves between them need. */
+export async function createSculptures(environment: THREE.Texture, compile: (scene: THREE.Scene, camera: THREE.Camera) => Promise<unknown>) {
   const scene = new THREE.Scene();
   scene.environment = environment;
   const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 100);
-  buildSet(scene, FLOOR, 13);
+  const draw = buildSet(scene, FLOOR, 13);
   const root = new THREE.Group();
   scene.add(root);
-  const models = (await loadModels()).map(mount);
-  models.forEach((model) => root.add(model.group));
-  const pieces = buildPieces(models);
-  root.add(pieces.mesh);
+  const models: Sculpture[] = [];
+  for (const build of builders) {
+    await pause();
+    const model = await build();
+    await pause();
+    models.push(mount(model, models.length));
+    root.add(models[models.length - 1].group);
+  }
+  let pieces: Awaited<ReturnType<typeof buildPieces>> | null = null;
   const coins = buildCoins();
   root.add(coins.mesh);
   const last = POSES.length - 1;
+  camera.position.set(0, 3, 14);
+  await compile(scene, camera);
+
+  const finish = async () => {
+    const made = await buildPieces(models);
+    models.forEach((model) => model.wear(false));
+    made.mesh.visible = false;
+    root.add(made.mesh);
+    await compile(scene, camera);
+    pieces = made;
+  };
 
   /** stage 0 shows all four as one scene, stage 1 to 4 one each, and whatever is between is the move. */
-  return function render(renderer: THREE.WebGLRenderer, { width, height, stage, time, tiltX, tiltY, intro, ending }: View) {
+  const render = (renderer: THREE.WebGLRenderer, { width, height, stage, time, tiltX, tiltY, ending }: View) => {
     const tall = height > width;
     const open = smooth(clamp(stage / 0.6));
     const step = clamp(stage - 1, 0, last);
@@ -221,19 +260,18 @@ export async function createSculptures(environment: THREE.Texture) {
     models.forEach((model, i) => {
       const { group, cut } = model;
       const { x, z, small } = POSES[i];
-      const enter = smooth(clamp(intro * 1.6 - i * 0.2));
       // The first model walks to the middle while the others leave.
       const away = i && stage < 1 ? 1 : home;
       const scale = mix(1, small, away);
       group.scale.setScalar(scale);
       // Scaling happens around the middle, so lower the model until it stands on the floor again.
       group.position.set(x * away, FLOOR * (1 - scale), z * away);
-      group.rotation.y = away * (1 - enter) * 1.2;
-      if (stage < 1) cut.value = i === 0 ? enter : enter * (1 - smooth(clamp(stage / 0.5)));
+      if (stage < 1) cut.value = i === 0 ? 1 : 1 - smooth(clamp(stage / 0.5));
       else if (i === from) cut.value = 1 - clamp(move / 0.4);
       else if (i === from + 1) cut.value = clamp((move - 0.6) / 0.38);
       else cut.value = 0;
       group.visible = cut.value > 0.001;
+      model.wear(cut.value > 0.999);
     });
     // Parts move while a model stands still, and return to their pose before it breaks up.
     models.forEach((model, i) => {
@@ -241,11 +279,14 @@ export async function createSculptures(environment: THREE.Texture) {
       if (model.group.visible) model.live?.(time, stage < 1 ? 1 : smooth(clamp(1 - Math.abs(at) / 0.28)));
     });
 
-    pieces.mesh.visible = moving;
-    pieces.uniforms.uFrom.value = from;
-    pieces.uniforms.uMove.value = move;
-    pieces.uniforms.uTime.value = time;
+    if (pieces) {
+      pieces.mesh.visible = moving;
+      pieces.uniforms.uFrom.value = from;
+      pieces.uniforms.uMove.value = move;
+      pieces.uniforms.uTime.value = time;
+    }
     coins.update(smooth(clamp((stage - 3.75) / 0.25)), time);
-    renderer.render(scene, camera);
+    draw(renderer, camera, time);
   };
+  return { render, finish };
 }

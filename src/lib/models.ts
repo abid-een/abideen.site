@@ -46,7 +46,7 @@ class Kit {
 
   box(w: number, h: number, d: number, finish: Finish, at: Point, bevel = 0.02, turn?: Point) {
     const r = Math.min(bevel, w / 2.01, h / 2.01, d / 2.01);
-    return this.add(bevel ? new RoundedBoxGeometry(w, h, d, 2, r) : new THREE.BoxGeometry(w, h, d), finish, { at, turn });
+    return this.add(bevel ? new RoundedBoxGeometry(w, h, d, Math.min(w, h, d) < 0.14 ? 1 : 2, r) : new THREE.BoxGeometry(w, h, d), finish, { at, turn });
   }
 
   rod(radius: number, length: number, finish: Finish, at: Point, turn?: Point, sides = 32, top = radius) {
@@ -342,4 +342,5 @@ async function robot(): Promise<Model> {
   };
 }
 
-export const loadModels = () => Promise.all([hospital(), truck(), robot(), vault()]);
+/** In the order of the industries on the home page. */
+export const builders: (() => Model | Promise<Model>)[] = [hospital, truck, robot, vault];

@@ -6,8 +6,9 @@ import { ScrollEffects } from "@/components/ScrollEffects";
 import { Stage } from "@/components/Stage";
 import { Words } from "@/components/Words";
 import { email, github, history, industries, linkedin, projects, services, stack } from "@/lib/content";
+import { colors } from "@/lib/icons";
 
-const metal = (color: number) => ({ "--metal": `#${color.toString(16).padStart(6, "0")}` }) as CSSProperties;
+const tone = (name: string) => ({ "--tone": colors[name] }) as CSSProperties;
 
 export default function Home() {
   return (
@@ -23,8 +24,9 @@ export default function Home() {
               <h1><Words>Syed Zain Ul Abideen Bukhari</Words></h1>
               <p className="role">Data engineer and freelance developer</p>
               <p>
-                I build data pipelines with Python and SQL. As a freelancer I also make Flutter apps with Django
-                backends, and business systems on Frappe and ERPNext.
+                I move financial records between systems, keep patient and customer records correct, and make slow
+                MySQL queries faster. For freelance clients I build Flutter apps on Django, and business systems on
+                ERPNext.
               </p>
               <div className="actions">
                 <a className="button" href="#projects">See my projects</a>
@@ -38,6 +40,7 @@ export default function Home() {
                 <h2>{industry.name}</h2>
                 {industry.job && <h3>{industry.job}</h3>}
                 <p>{industry.text}</p>
+                {industry.project && <a href={`/projects/${industry.project}/`}>See how it works</a>}
               </div>
             ))}
           </div>
@@ -68,9 +71,9 @@ export default function Home() {
             <h2><Words>My stack</Words></h2>
             <dl>
               {stack.map((group) => (
-                <div key={group.name} data-kind style={metal(group.metal)}>
+                <div key={group.name} data-kind>
                   <dt>{group.name}</dt>
-                  <dd className="names">{group.items.join(", ")}</dd>
+                  <dd className="names">{group.items.map((name) => <span key={name} style={tone(name)}>{name}</span>)}</dd>
                   <dd>{group.text}</dd>
                 </div>
               ))}

@@ -77,6 +77,13 @@ export default async function ProjectPage({ params }: Props) {
               <h2 data-reveal><Words>{chapter.title}</Words></h2>
               <div>
                 {chapter.text.map((text) => <p key={text} data-reveal>{text}</p>)}
+                {chapter.code && (
+                  <figure data-reveal>
+                    <figcaption>{chapter.code.caption}</figcaption>
+                    <pre tabIndex={0}><code>{chapter.code.text}</code></pre>
+                    {chapter.code.href && <a href={chapter.code.href}>Read the whole script on GitHub</a>}
+                  </figure>
+                )}
                 {chapter.table && (
                   <table data-reveal>
                     <caption>{chapter.table.caption}</caption>

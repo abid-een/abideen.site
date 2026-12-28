@@ -32,8 +32,8 @@ export function Stage({ story }: { story?: StoryName }) {
     } catch {
       // The page still reads well without the picture.
     }
-    let sculptures: Awaited<ReturnType<typeof import("@/lib/sculptures").createSculptures>> | null = null;
-    let blocks: ReturnType<typeof import("@/lib/stackScene").createStack> | null = null;
+    let sculptures: Awaited<ReturnType<typeof import("@/lib/sculptures").createSculptures>>["render"] | null = null;
+    let blocks: Awaited<ReturnType<typeof import("@/lib/stackScene").createStack>> | null = null;
     let swarm: ReturnType<typeof import("@/lib/swarm").createSwarm> | null = null;
     let kind = -1;
     let hovered = -1;
@@ -42,15 +42,41 @@ export function Stage({ story }: { story?: StoryName }) {
     let frame = 0;
     let last = 0;
     let time = 0;
-    let born = -1;
+    let count = 0;
+    let warm = false;
+    // How much of the screen's own sharpness to draw. Slow computers get less of it, and keep moving smoothly.
+    let sharp = 1;
+    let slow = 0;
+    let steady = 0;
     let stage = -1;
     let gone = false;
     const pointer = { x: 0, y: 0 };
     // The pointer pushes the model and a spring brings it back.
     const tilt = { x: 0, y: 0, vx: 0, vy: 0 };
 
+    const setSize = () => {
+      if (!renderer) return;
+      renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(3e6 / (width * height))) * sharp);
+      renderer.setSize(width, height, false);
+    };
+    /** Fades the canvas in over the still picture. */
+    const drawn = (name: string) => {
+      if (canvas.dataset.drawn) return;
+      canvas.dataset.drawn = name;
+    };
+
     const draw = (now: number) => {
       frame = 0;
+      const gap = now - last;
+      if (gap > 1 && gap < 200 && canvas.dataset.drawn) {
+        slow = slow * 0.95 + Math.min(gap, 50) * 0.05;
+        if (++steady > 45 && slow > 22 && sharp > 0.65) {
+          sharp *= 0.8;
+          steady = 0;
+          slow = 16;
+          setSize();
+        }
+      }
       const delta = Math.min(0.04, (now - last) / 1000 || 0.016);
       last = now;
       time = still ? 2 : time + delta;
@@ -78,18 +104,22 @@ export function Stage({ story }: { story?: StoryName }) {
           const at = stage - i - 1;
           const seen = clamp((at + 0.36) / 0.22) * (i === captions.length - 1 ? 1 : clamp((0.42 - at) / 0.16));
           caption.style.opacity = String(seen);
+          caption.style.visibility = seen ? "visible" : "hidden";
           caption.style.transform = `translateY(${(1 - seen) * (at < 0 ? 50 : -50)}px)`;
-          caption.style.filter = seen < 1 ? `blur(${(1 - seen) * 10}px)` : "";
         });
       }
+      // Shadows move slowly, so most frames can keep the last ones.
+      if (renderer) renderer.shadowMap.needsUpdate = count++ % (stage > 1 && opening ? 2 : 3) === 0;
+      if (renderer && sculptures && warm) {
+        // Draw the move between two models once before it's needed. The real frame below covers it.
+        warm = false;
+        renderer.shadowMap.needsUpdate = true;
+        sculptures(renderer, { width, height, time, tiltX: 0, tiltY: 0, ending: false, stage: 1.65 });
+        renderer.shadowMap.needsUpdate = true;
+      }
       if (renderer && (opening || ending) && sculptures) {
-        if (born < 0) born = time;
-        sculptures(renderer, {
-          width, height, time, tiltX: tilt.x, tiltY: tilt.y,
-          ending: ending && !opening,
-          stage: ending ? 0 : stage,
-          intro: still ? 2 : (time - born) / 1.5,
-        });
+        sculptures(renderer, { width, height, time, tiltX: tilt.x, tiltY: tilt.y, ending: ending && !opening, stage: ending ? 0 : stage });
+        drawn("home");
       } else if (renderer && blocks && row && row.top < height && row.bottom > 0) {
         // Groups take turns to stand up until the pointer picks one.
         const next = hovered >= 0 ? hovered : still || row.top > height * 0.3 ? -1 : Math.floor(time / 2.6) % kinds.length;
@@ -101,6 +131,7 @@ export function Stage({ story }: { story?: StoryName }) {
       } else if (renderer && swarm && middle && middle.bottom > 0) {
         const step = Math.min(3, Math.floor(clamp(-middle.top / (middle.height - height)) * 4));
         swarm(renderer, { width, height, time, delta, step, title: clamp(middle.top / height), pointerX: pointer.x, pointerY: pointer.y, labels, still });
+        drawn("project");
       }
       if (!still && !gone) request();
     };
@@ -110,10 +141,7 @@ export function Stage({ story }: { story?: StoryName }) {
     const resize = () => {
       width = canvas.clientWidth;
       height = canvas.clientHeight;
-      if (renderer) {
-        renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75, Math.sqrt(4e6 / (width * height))));
-        renderer.setSize(width, height, false);
-      }
+      setSize();
       request();
     };
     const move = (event: PointerEvent) => {
@@ -126,8 +154,10 @@ export function Stage({ story }: { story?: StoryName }) {
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.12;
       renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.shadowMap.type = THREE.PCFShadowMap;
+      renderer.shadowMap.autoUpdate = false;
       const light = studioLight(renderer);
+      const compile = (scene: THREE.Scene, camera: THREE.Camera) => renderer.compileAsync(scene, camera);
       const ready = () => {
         if (!gone) request();
       };
@@ -137,16 +167,20 @@ export function Stage({ story }: { story?: StoryName }) {
           ready();
         }, console.error);
       } else {
-        import("@/lib/sculptures").then(({ createSculptures }) => createSculptures(light)).then((render) => {
+        // One thing at a time: the opening scene, then its moves, then the stack further down.
+        (async () => {
+          const { createSculptures } = await import("@/lib/sculptures");
+          const { render, finish } = await createSculptures(light, compile);
           sculptures = render;
           ready();
-        }, console.error);
-        // The names on the blocks look best in the page's font, but don't have to wait for it for ever.
-        const font = document.fonts.load('600 100px "Geologica Variable"', "Python").catch(() => null);
-        Promise.all([import("@/lib/stackScene"), font]).then(([{ createStack }]) => {
-          blocks = createStack(light);
-          ready();
-        }, console.error);
+          // Names on the tiles look best in the page's font, but don't have to wait for it for ever.
+          await document.fonts.load('600 100px "Geologica Variable"', "Python").catch(() => null);
+          const { createStack } = await import("@/lib/stackScene");
+          const stackScene = await createStack(light, compile);
+          blocks = stackScene;
+          await finish();
+          warm = true;
+        })().catch(console.error);
       }
     }
     const enter = (event: Event) => {
@@ -177,5 +211,16 @@ export function Stage({ story }: { story?: StoryName }) {
     };
   }, [story]);
 
-  return <canvas ref={ref} className="scene" aria-hidden="true" />;
+  return (
+    <>
+      {!story && (
+        // The opening scene as a picture, on screen until the real one is ready.
+        <picture className="scene poster">
+          <source media="(max-aspect-ratio: 1)" srcSet="/hero-tall.webp" />
+          <img src="/hero.webp" alt="" fetchPriority="high" />
+        </picture>
+      )}
+      <canvas ref={ref} className="scene" aria-hidden="true" />
+    </>
+  );
 }

@@ -2,14 +2,13 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
 import { stack } from "@/lib/content";
-import { icons } from "@/lib/icons";
-import { buildSet } from "@/lib/studio";
+import { colors, icons } from "@/lib/icons";
+import { buildSet, pause } from "@/lib/studio";
 
 const FLOOR = -1.2;
 const KEY = { size: 1.1, tall: 0.42 };
 const EDGE = 0.12;
 const STRIP = 0.46;
-const LEARNING = 1;
 
 /** Trays per row: the domain, its number of columns, and the space each key gets. */
 const WIDE = [
@@ -51,7 +50,7 @@ function relief(path: string) {
   const { paths } = new SVGLoader().parse(`<svg xmlns="http://www.w3.org/2000/svg"><path d="${path}"/></svg>`);
   const shapes = paths.flatMap((item) => SVGLoader.createShapes(item));
   const scale = 0.52 / 24;
-  return new THREE.ExtrudeGeometry(shapes, { depth: 1.6, bevelEnabled: true, bevelThickness: 0.4, bevelSize: 0.12, bevelSegments: 2, curveSegments: 8 })
+  return new THREE.ExtrudeGeometry(shapes, { depth: 1.6, bevelEnabled: true, bevelThickness: 0.4, bevelSize: 0.12, bevelSegments: 1, curveSegments: 6 })
     .translate(-12, -12, 0)
     .rotateX(Math.PI / 2)
     // The outline's y axis points down, so after the turn the piece faces the floor. Mirror it back up.
@@ -65,36 +64,37 @@ export type StackView = {
   still: boolean;
 };
 
-/** One metal key per tool, on a tray per domain. Keys drop into place and rise under the pointer. */
-export function createStack(environment: THREE.Texture) {
+/** One key per tool in the tool's own color, on a tray per domain. Keys drop into place and rise under the pointer. */
+export async function createStack(environment: THREE.Texture, compile: (scene: THREE.Scene, camera: THREE.Camera) => Promise<unknown>) {
   const scene = new THREE.Scene();
   scene.environment = environment;
   const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 100);
-  buildSet(scene, FLOOR, 20);
+  const draw = buildSet(scene, FLOOR, 20);
   const root = new THREE.Group();
   root.position.y = FLOOR;
   scene.add(root);
 
-  const body = new RoundedBoxGeometry(KEY.size, KEY.tall, KEY.size, 5, 0.09);
-  const dark = new THREE.MeshStandardMaterial({ color: 0x0a0a0c, metalness: 0, roughness: 0.75, envMapIntensity: 0.25, side: THREE.DoubleSide });
-  const bright = new THREE.MeshStandardMaterial({ color: 0xe9edf3, metalness: 0.85, roughness: 0.3, side: THREE.DoubleSide });
+  const body = new RoundedBoxGeometry(KEY.size, KEY.tall, KEY.size, 4, 0.09);
+  const white = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.55, metalness: 0, roughness: 0.6, side: THREE.DoubleSide });
   const base = new THREE.MeshStandardMaterial({ color: 0x24262c, metalness: 1, roughness: 0.5 });
 
-  const keys = stack.flatMap(({ metal, items }, group) => {
-    const material = new THREE.MeshStandardMaterial({ color: metal, metalness: 1, roughness: 0.36, envMapIntensity: 0.9 });
-    return items.map((name, place) => {
+  const keys: { mesh: THREE.Group; group: number; place: number; x: number; z: number; scale: number; y: number; speed: number }[] = [];
+  for (const [group, { items }] of stack.entries()) {
+    await pause();
+    items.forEach((name, place) => {
       const mesh = new THREE.Group();
-      const block = new THREE.Mesh(body, material);
-      const icon = new THREE.Mesh(relief(icons[name]), group === LEARNING ? bright : dark);
+      // Glossy enamel keeps the color. Bare metal would mostly show the room.
+      const block = new THREE.Mesh(body, new THREE.MeshStandardMaterial({ color: new THREE.Color(colors[name]).multiplyScalar(0.5), metalness: 0.2, roughness: 0.38, envMapIntensity: 0.55 }));
+      const icon = new THREE.Mesh(relief(icons[name]), white);
       icon.position.set(0, KEY.tall / 2, -0.12);
-      const label = plate(name, KEY.size * 0.94, 0.26, 0.19, group === LEARNING ? "#f4f2ee" : "#0b0b0d", "center");
+      const label = plate(name, KEY.size * 0.94, 0.26, 0.19, "#ffffff", "center");
       label.position.set(0, KEY.tall / 2 + 0.004, 0.35);
       block.castShadow = block.receiveShadow = icon.castShadow = true;
       mesh.add(block, icon, label);
       root.add(mesh);
-      return { mesh, group, place, x: 0, z: 0, scale: 1, y: 0, speed: 0 };
+      keys.push({ mesh, group, place, x: 0, z: 0, scale: 1, y: 0, speed: 0 });
     });
-  });
+  }
 
   let trays: THREE.Group | null = null;
   let size = { width: 1, depth: 1 };
@@ -144,6 +144,8 @@ export function createStack(environment: THREE.Texture) {
   const hit = new THREE.Vector3();
   const pointer = new THREE.Vector2();
   let settled = false;
+  camera.position.set(0, 8, 6);
+  await compile(scene, camera);
 
   return function render(renderer: THREE.WebGLRenderer, view: StackView) {
     const { width, height, time, delta, group, still } = view;
@@ -194,6 +196,6 @@ export function createStack(environment: THREE.Texture) {
       key.mesh.position.set(x, 0.14 + (KEY.tall / 2) * key.scale + key.y + (still ? 0 : (Math.sin(time * 0.9 - x * 0.5) + 1) * 0.012), z);
       key.mesh.rotation.set(over ? (hit.z - z) * near * 0.14 : 0, 0, over ? (x - hit.x) * near * 0.14 : 0);
     });
-    renderer.render(scene, camera);
+    draw(renderer, camera, time);
   };
 }

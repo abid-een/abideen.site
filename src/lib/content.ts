@@ -376,6 +376,24 @@ out        2 cases`,
         ],
       },
       {
+        title: "Eight reports from the same data",
+        text: ["The people running the business don’t ask for tables. They ask questions, and I worked on the reports that answer these."],
+        table: {
+          caption: "Each report, and the question behind it",
+          head: ["Report", "Question"],
+          rows: [
+            ["Profit per trip", "Did this trip earn anything after fuel and other costs?"],
+            ["Fuel per truck", "Which truck burns more than it should?"],
+            ["Freight by branch and route", "Where does the money come from?"],
+            ["Unpaid freight", "Which customers still owe us, and how much?"],
+            ["Late and pending deliveries", "What should have arrived by now?"],
+            ["Repairs per truck", "What does each truck cost to keep, and when is its next service?"],
+            ["Drivers", "Who came to work, and how many trips did each one drive?"],
+            ["Truck status", "Which trucks are free, loading or on the road right now?"],
+          ],
+        },
+      },
+      {
         title: "Which tool does which job",
         text: ["ERPNext already knows invoices and customers, and HRMS already knows staff. The trucking parts were built for this business on Frappe, the framework under both."],
         table: {

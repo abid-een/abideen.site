@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import type { StoryName } from "@/lib/content";
-import { clamp, studioLight } from "@/lib/studio";
+import { clamp, studioLight, type Room } from "@/lib/studio";
 
 /**
  * The 3D picture behind the page. On the home page it follows [data-journey], [data-stack] and
@@ -19,6 +19,7 @@ export function Stage({ story }: { story?: StoryName }) {
     const shelf = document.querySelector<HTMLElement>("[data-stack]");
     const project = document.querySelector<HTMLElement>("[data-steps]");
     const finale = document.querySelector<HTMLElement>("[data-finale]");
+    const words = shelf?.querySelector<HTMLElement>(".pin");
     const intro = document.querySelector<HTMLElement>("[data-intro]");
     const where = document.querySelector<HTMLElement>("[data-where]");
     const captions = [...document.querySelectorAll<HTMLElement>("[data-caption]")];
@@ -53,6 +54,24 @@ export function Stage({ story }: { story?: StoryName }) {
     const pointer = { x: 0, y: 0 };
     // The pointer pushes the model and a spring brings it back.
     const tilt = { x: 0, y: 0, vx: 0, vy: 0 };
+
+    // Where the text leaves space for the picture on a phone, for each part of the page.
+    const FULL: Room = { top: 0, bottom: 1 };
+    const rooms = { intro: FULL, caption: FULL, ending: FULL, stack: FULL, opening: FULL, steps: FULL };
+    const measure = () => {
+      const bar = 64;
+      const find = (query: string) => document.querySelector<HTMLElement>(query);
+      const above = (el: HTMLElement | null | undefined) => el?.offsetTop ?? height;
+      const below = (el: HTMLElement | null) => (el ? el.offsetTop + el.offsetHeight : bar);
+      const room = (top: number, bottom: number) => ({ top: top / height, bottom: bottom / height });
+      const seen = find(".pin")?.offsetHeight ?? height;
+      rooms.intro = room(below(intro), seen);
+      rooms.caption = room(below(where), Math.min(...captions.map(above)));
+      rooms.ending = room(below(find(".mail")), above(find(".links")));
+      rooms.stack = room(below(find(".stack dl")), seen);
+      rooms.opening = room(below(find(".opening .line")), Math.min(seen, above(find(".opening dl"))));
+      rooms.steps = room(bar, above(find(".steps")));
+    };
 
     const setSize = () => {
       if (!renderer) return;
@@ -108,17 +127,19 @@ export function Stage({ story }: { story?: StoryName }) {
           caption.style.transform = `translateY(${(1 - seen) * (at < 0 ? 50 : -50)}px)`;
         });
       }
+      // On a phone the tiles stay where they are, so the text above them waits until it has arrived.
+      if (words && row) words.style.setProperty("--here", height > width ? String(clamp(1 - row.top / (height * 0.12))) : "1");
       // Shadows move slowly, so most frames can keep the last ones.
       if (renderer) renderer.shadowMap.needsUpdate = count++ % (stage > 1 && opening ? 2 : 3) === 0;
       if (renderer && sculptures && warm) {
         // Draw the move between two models once before it's needed. The real frame below covers it.
         warm = false;
         renderer.shadowMap.needsUpdate = true;
-        sculptures(renderer, { width, height, time, tiltX: 0, tiltY: 0, ending: false, stage: 1.65 });
+        sculptures(renderer, { width, height, time, tiltX: 0, tiltY: 0, ending: false, stage: 1.65, scene: rooms.intro, single: rooms.caption });
         renderer.shadowMap.needsUpdate = true;
       }
       if (renderer && (opening || ending) && sculptures) {
-        sculptures(renderer, { width, height, time, tiltX: tilt.x, tiltY: tilt.y, ending: ending && !opening, stage: ending ? 0 : stage });
+        sculptures(renderer, { width, height, time, tiltX: tilt.x, tiltY: tilt.y, ending: ending && !opening, stage: ending ? 0 : stage, scene: ending ? rooms.ending : rooms.intro, single: rooms.caption });
         drawn("home");
       } else if (renderer && blocks && row && row.top < height && row.bottom > 0) {
         // Groups take turns to stand up until the pointer picks one.
@@ -127,10 +148,10 @@ export function Stage({ story }: { story?: StoryName }) {
           kind = next;
           kinds.forEach((el, i) => el.classList.toggle("on", i === kind));
         }
-        blocks(renderer, { width, height, time, delta, pointerX: pointer.x, pointerY: pointer.y, group: kind, still });
+        blocks(renderer, { width, height, time, delta, pointerX: pointer.x, pointerY: pointer.y, group: kind, still, room: rooms.stack });
       } else if (renderer && swarm && middle && middle.bottom > 0) {
         const step = Math.min(3, Math.floor(clamp(-middle.top / (middle.height - height)) * 4));
-        swarm(renderer, { width, height, time, delta, step, title: clamp(middle.top / height), pointerX: pointer.x, pointerY: pointer.y, labels, still });
+        swarm(renderer, { width, height, time, delta, step, title: clamp(middle.top / height), pointerX: pointer.x, pointerY: pointer.y, labels, still, steps: rooms.steps, opening: rooms.opening });
         drawn("project");
       }
       if (!still && !gone) request();
@@ -139,9 +160,13 @@ export function Stage({ story }: { story?: StoryName }) {
       frame ||= requestAnimationFrame(draw);
     };
     const resize = () => {
-      width = canvas.clientWidth;
-      height = canvas.clientHeight;
-      setSize();
+      // Phones also call this when their address bar slides away, and then the canvas keeps its size.
+      if (width !== canvas.clientWidth || height !== canvas.clientHeight) {
+        width = canvas.clientWidth;
+        height = canvas.clientHeight;
+        setSize();
+      }
+      measure();
       request();
     };
     const move = (event: PointerEvent) => {
@@ -194,6 +219,9 @@ export function Stage({ story }: { story?: StoryName }) {
       el.addEventListener("pointerleave", leave);
     });
     resize();
+    document.fonts.ready.then(() => {
+      if (!gone) measure();
+    });
     addEventListener("scroll", request, { passive: true });
     addEventListener("pointermove", move, { passive: true });
     addEventListener("resize", resize);

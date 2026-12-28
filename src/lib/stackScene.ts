@@ -3,7 +3,7 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
 import { stack } from "@/lib/content";
 import { colors, icons } from "@/lib/icons";
-import { buildSet, pause } from "@/lib/studio";
+import { buildSet, inside, pause, type Room } from "@/lib/studio";
 
 const FLOOR = -1.2;
 const KEY = { size: 1.1, tall: 0.42 };
@@ -61,6 +61,7 @@ export type StackView = {
   width: number; height: number; time: number; delta: number; pointerX: number; pointerY: number;
   /** The domain whose keys stand up, or -1. */
   group: number;
+  room: Room;
   still: boolean;
 };
 
@@ -149,26 +150,28 @@ export async function createStack(environment: THREE.Texture, compile: (scene: T
 
   return function render(renderer: THREE.WebGLRenderer, view: StackView) {
     const { width, height, time, delta, group, still } = view;
-    const upright = height > width || width < 760;
+    const upright = height > width;
     if (upright !== tall) {
       tall = upright;
       arrange();
     }
     if (!settled) {
       keys.forEach((key, i) => {
-        key.y = still ? 0 : 5 + i * 0.5;
+        // On a phone the text is right above the trays, so the tiles drop from lower down.
+        key.y = still ? 0 : tall ? 1.2 + i * 0.1 : 5 + i * 0.5;
       });
       settled = true;
     }
     camera.aspect = width / height;
     // Stand far enough back for the trays to fit the free part of the screen.
     const lens = 2 * Math.tan((13 * Math.PI) / 180);
+    const free = inside(view.room);
     const across = (size.width + 0.5) / (tall ? 1 : 0.58) / (lens * camera.aspect);
-    const down = (size.depth * 0.8 + 0.6) / (tall ? 0.66 : 0.8) / lens;
+    const down = (size.depth * 0.8 + 0.6) / (tall ? free.share : 0.8) / lens;
     const far = Math.max(across, down) + size.depth * 0.3;
     camera.position.set(0, FLOOR + far * 0.8, far * 0.6);
     camera.lookAt(0, FLOOR, 0);
-    camera.setViewOffset(width, height, tall ? 0 : -0.2 * width, tall ? -0.09 * height : -0.03 * height, width, height);
+    camera.setViewOffset(width, height, tall ? 0 : -0.2 * width, (tall ? -free.middle : -0.03) * height, width, height);
     camera.updateMatrixWorld();
     root.rotation.y = tall ? 0 : -0.1;
     root.updateMatrixWorld();

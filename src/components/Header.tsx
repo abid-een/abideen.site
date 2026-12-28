@@ -7,7 +7,7 @@ export function Header({ home = "" }: { home?: string }) {
         <a href={`${home}#projects`}>Projects</a>
         <a href={`${home}#stack`} className="wide">Stack</a>
         <a href={`${home}#freelance`}>Freelance</a>
-        <a href={`${home}#about`}>About</a>
+        <a href={`${home}#about`} className="wide">About</a>
         <a href={`${home}#contact`}>Contact</a>
       </nav>
     </header>

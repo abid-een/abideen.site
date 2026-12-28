@@ -1,5 +1,11 @@
 import * as THREE from "three";
 
+/** The part of the screen that has no text on it, as fractions of the canvas height. Used on phones. */
+export type Room = { top: number; bottom: number };
+
+/** How tall that part is and where its middle lies, counted from the middle of the screen. */
+export const inside = ({ top, bottom }: Room) => ({ share: Math.max(0.2, bottom - top), middle: (top + bottom) / 2 - 0.5 });
+
 export const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 export const smooth = (t: number) => t * t * (3 - 2 * t);
 export const mix = (a: number, b: number, k: number) => a + (b - a) * k;

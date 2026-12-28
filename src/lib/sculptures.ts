@@ -4,7 +4,7 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { dress } from "@/lib/finish";
 import { builders, type Model } from "@/lib/models";
-import { buildSet, clamp, coinGeometry, dice, GOLD, mix, pause, smooth } from "@/lib/studio";
+import { buildSet, clamp, coinGeometry, dice, GOLD, inside, mix, pause, smooth, type Room } from "@/lib/studio";
 
 // How each model stands on its own, and its place and scale in the opening scene.
 const POSES = [
@@ -17,7 +17,7 @@ const POSES = [
 const FLOOR = -1.95;
 const PIECES = 2600;
 
-export type View = { width: number; height: number; stage: number; time: number; tiltX: number; tiltY: number; ending: boolean };
+export type View = { width: number; height: number; stage: number; time: number; tiltX: number; tiltY: number; ending: boolean; scene: Room; single: Room };
 
 type Sculpture = Model & { group: THREE.Group; cut: { value: number }; surface: THREE.BufferGeometry; wear: (whole: boolean) => void };
 
@@ -194,7 +194,7 @@ export async function createSculptures(environment: THREE.Texture, compile: (sce
   };
 
   /** stage 0 shows all models as one scene, stage 1 to 5 one each, and whatever is between is the move. */
-  const render = (renderer: THREE.WebGLRenderer, { width, height, stage, time, tiltX, tiltY, ending }: View) => {
+  const render = (renderer: THREE.WebGLRenderer, { width, height, stage, time, tiltX, tiltY, ending, scene: all, single: one }: View) => {
     const tall = height > width;
     const open = smooth(clamp(stage / 0.6));
     const step = clamp(stage - 1, 0, last);
@@ -203,15 +203,19 @@ export async function createSculptures(environment: THREE.Texture, compile: (sce
     const moving = stage > 1 && move > 0 && move < 0.99;
 
     camera.aspect = width / height;
-    // On a phone, stand far enough back for the whole scene to fit the width.
-    const fit = Math.max(22.5, 7.1 / (2 * Math.tan((13 * Math.PI) / 180) * camera.aspect));
-    const far = tall ? mix(fit, 22.5, open) : ending ? 16 : mix(14.6, 13.4, open);
+    // On a phone, stand far enough back for the models to fit the width and the space the text leaves.
+    const lens = 2 * Math.tan((13 * Math.PI) / 180);
+    const wide = inside(all);
+    const near = inside(one);
+    const fit = Math.max(7.7 / camera.aspect, 3.3 / wide.share) / lens;
+    const close = Math.max(4.9 / camera.aspect, 4.5 / near.share) / lens;
+    const far = tall ? mix(fit, close, open) : ending ? 16 : mix(14.6, 13.4, open);
     const home = 1 - open;
     camera.position.set(0, mix(3.1, 1.5, open), far);
     camera.lookAt(0, 0, 0);
     // Slide the picture, not the camera, so the perspective stays straight on.
-    const aside = tall ? mix(-0.05, 0, open) : mix(ending ? 0 : 0.17, 0.17, open);
-    const down = tall ? mix(ending ? 0.12 : 0.2, -0.1, open) : mix(ending ? 0.13 : 0.03, -0.01, open);
+    const aside = tall ? mix(-0.06, 0, open) : mix(ending ? 0 : 0.17, 0.17, open);
+    const down = tall ? mix(wide.middle - 0.6 / (lens * fit), near.middle, open) : mix(ending ? 0.13 : 0.03, -0.01, open);
     camera.setViewOffset(width, height, -aside * width, -down * height, width, height);
 
     root.rotation.y = mix(Math.sin(time * 0.25) * 0.1 + tiltX * 0.22, Math.sin(time * 0.35) * 0.22 + tiltX * 0.55, open);

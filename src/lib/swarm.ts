@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { stories } from "@/lib/stories";
 import type { StoryName } from "@/lib/content";
-import { buildSet, clamp } from "@/lib/studio";
+import { buildSet, clamp, inside, mix, type Room } from "@/lib/studio";
 
 const FLOOR = -1.6;
 
@@ -28,6 +28,8 @@ export type SwarmView = {
   width: number; height: number; step: number; time: number; delta: number;
   /** 1 while the title fills the screen, 0 once the story does. */
   title: number;
+  opening: Room;
+  steps: Room;
   pointerX: number; pointerY: number; labels: HTMLElement[]; still: boolean;
 };
 
@@ -80,14 +82,18 @@ export function createSwarm(environment: THREE.Texture, name: StoryName) {
     const tall = height > width;
     camera.aspect = width / height;
     // On a phone, stand far enough back for the widest step to fit.
-    // While the title is up, it also has to fit between the text and the facts.
-    const far = tall ? Math.max(28, 6.9 / (2 * Math.tan((13 * Math.PI) / 180) * camera.aspect)) * (1 + title * 0.35) : 17.5;
+    // Its height has to fit too: above the steps, and while the title is up, between the title and the facts.
+    const lens = 2 * Math.tan((13 * Math.PI) / 180);
+    const steps = inside(view.steps);
+    const opening = inside(view.opening);
+    const back = (share: number, high: number) => Math.max(6.9 / camera.aspect, high / share) / lens;
+    const far = tall ? mix(back(steps.share, 5.7), back(opening.share, 4.4), title) : 17.5;
     const ease = settled && !still ? Math.min(1, delta * 3) : 1;
     high += (aim.high - high) * ease;
     turn += (aim.turn - turn) * ease;
     camera.position.set(0, far * high, far * 0.88);
     camera.lookAt(0, -0.35, 0);
-    camera.setViewOffset(width, height, tall ? 0 : -0.21 * width, (tall ? -0.015 - title * 0.09 : -0.03) * height, width, height);
+    camera.setViewOffset(width, height, tall ? 0 : -0.21 * width, (tall ? -mix(steps.middle + 0.03, opening.middle - 0.03, title) : -0.03) * height, width, height);
     camera.updateMatrixWorld();
     root.rotation.y = turn + (still ? 0 : Math.sin(time * 0.3) * 0.08);
     root.updateMatrixWorld();

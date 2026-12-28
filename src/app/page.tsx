@@ -25,8 +25,8 @@ export default function Home() {
               <p className="role">Data engineer and freelance developer</p>
               <p>
                 I move financial records between systems, keep patient and customer records correct, and make slow
-                MySQL queries faster. For freelance clients I build Flutter apps on Django, and business systems on
-                ERPNext.
+                MySQL queries faster.
+                <span className="wide"> For freelance clients I build Flutter apps on Django, and business systems on ERPNext.</span>
               </p>
               <div className="actions">
                 <a className="button" href="#projects">See my projects</a>

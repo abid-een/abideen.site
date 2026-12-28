@@ -278,7 +278,7 @@ function vault(): Model {
 }
 
 /** Scales of justice. The beam tips a little and the pans stay level. */
-function scales(): Model {
+export function scales(): Model {
   const kit = new Kit();
   kit.box(2.1, 0.16, 2.1, DARK, [0, 0.08, 0], 0.03).box(1.7, 0.16, 1.7, STEEL, [0, 0.24, 0], 0.03);
   kit.lathe([[0, 0.32], [0.62, 0.32], [0.62, 0.4], [0.5, 0.48], [0.24, 0.56], [0.15, 0.72], [0.12, 1], [0.1, 2.9], [0.17, 2.96], [0.17, 3.04], [0.1, 3.1], [0.1, 3.36], [0, 3.36]], GOLD, undefined, 72);

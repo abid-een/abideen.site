@@ -3,7 +3,7 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { StoryName } from "@/lib/content";
 import { dress } from "@/lib/finish";
-import { truck } from "@/lib/models";
+import { scales, truck, type Model } from "@/lib/models";
 import type { Story } from "@/lib/swarm";
 import { BRONZE, coinGeometry, GOLD } from "@/lib/studio";
 
@@ -16,6 +16,20 @@ const spread = (n: number, total: number, radius: number, start = 0) => {
   const far = Math.sqrt((n + 0.4) / total) * radius;
   return { x: Math.cos(n * 2.39996 + start) * far, z: Math.sin(n * 2.39996 + start) * far };
 };
+
+/** Gets a finished model ready to stand in a story. */
+function whole({ root, live }: Model) {
+  const paint = new MeshStandardMaterial({ metalness: 1, vertexColors: true });
+  dress(paint, { value: 1 }, true, false);
+  root.traverse((node) => {
+    if (!(node instanceof Mesh)) return;
+    node.material = paint;
+    node.castShadow = node.receiveShadow = true;
+  });
+  const object = new Group();
+  object.add(root);
+  return { object, live };
+}
 
 /* Payments: coins fall in, pile up, line up without copies, and end as three stacks. */
 const STACKS = [
@@ -193,6 +207,68 @@ const patients: Story = {
   },
 };
 
+/* Cases: a heap of plates forms records, each opens layer by layer, becomes a row of four fields, and repeats fold together. */
+const ENTRIES = [2, 1, 3, 1, 2];
+const RECORDS = 9;
+const FIELDS = [GOLD, SILVER, STEEL, BRONZE];
+const PLATE = 0.08;
+const PLATES = RECORDS * FIELDS.length;
+const caseOf = (record: number) => {
+  let number = 0;
+  while (record >= ENTRIES[number]) record -= ENTRIES[number++];
+  return { number, first: record === 0 };
+};
+
+const cases: Story = {
+  count: PLATES,
+  geometry: () => new RoundedBoxGeometry(0.96, PLATE, 0.62, 4, 0.035),
+  half: PLATE / 2,
+  color: SILVER,
+  prop: () => {
+    const { object, live } = whole(scales());
+    let up = 0;
+    return {
+      object,
+      update(step, time, delta, still) {
+        up += ((step === 3 ? 1 : 0) - up) * (still ? 1 : 1 - Math.exp(-delta * 4));
+        live?.(time, up);
+        object.visible = up > 0.02;
+        object.scale.setScalar(Math.max(up, 0.01) * 0.92);
+        object.position.set(0, 0, -1.7);
+      },
+    };
+  },
+  views: [
+    { high: 0.42, turn: 0.35, jump: 0.2 },
+    { high: 0.42, turn: 0.3, jump: 0.2 },
+    { high: 0.66, turn: 0.12, jump: 0.4, labels: [{ text: "Records", count: RECORDS, x: 0, y: 0.1, z: 3.8 }] },
+    { high: 0.34, turn: -0.12, jump: 0.3, labels: [{ text: "Cases", count: ENTRIES.length, x: 0, y: 0.1, z: 3.6 }] },
+  ],
+  goal(i, step, time, { a, b, c }) {
+    const record = Math.floor(i / FIELDS.length);
+    const part = i % FIELDS.length;
+    if (step === 0) {
+      const n = (i * 23) % PLATES;
+      const layer = n < 17 ? 0 : n < 28 ? 1 : 2;
+      const { x, z } = spread(n - [0, 17, 28][layer], [17, 11, 8][layer], [2.4, 1.7, 1][layer], layer * 1.7);
+      const loose = 0.12 + layer * 0.35;
+      return { x, y: PLATE / 2 + 0.08 + layer * 0.3 + b * 0.12, z: z * 0.85, tilt: (a - 0.5) * loose, yaw: c * 6.28, lean: (b - 0.5) * loose, color: [SILVER, STEEL, BRONZE][record % 3] };
+    }
+    if (step === 1) {
+      // The value lies at the bottom, and three tags lift off it.
+      const lift = part * (0.3 + Math.sin(time * 0.9 + record) * 0.04);
+      return {
+        x: ((record % 3) - 1) * 1.6, y: PLATE / 2 + lift, z: (Math.floor(record / 3) - 1) * 1.35,
+        lean: part * 0.07, size: part ? 1 : 0.86, color: part ? 0x59606e : GOLD,
+      };
+    }
+    const x = (part - 1.5) * 1.06;
+    if (step === 2) return { x, y: PLATE / 2, z: (record - 4) * 0.7, color: FIELDS[part] };
+    const { number, first } = caseOf(record);
+    return { x, y: PLATE / 2, z: number * 0.7 - 0.1, size: first ? 1 : 0, color: FIELDS[part] };
+  },
+};
+
 /* Fleet: crates wait in the yard, go into the truck, travel, and end as three stacks. */
 const TRIPS = [
   { text: "Delivered", count: 14, color: GOLD },
@@ -208,16 +284,7 @@ const fleet: Story = {
   half: 0.02,
   color: BRONZE,
   prop: () => {
-    const { root, live } = truck();
-    const paint = new MeshStandardMaterial({ metalness: 1, vertexColors: true });
-    dress(paint, { value: 1 }, true, false);
-    root.traverse((node) => {
-      if (!(node instanceof Mesh)) return;
-      node.material = paint;
-      node.castShadow = node.receiveShadow = true;
-    });
-    const object = new Group();
-    object.add(root);
+    const { object, live } = whole(truck());
     object.scale.setScalar(0.86);
     let rolled = 0;
     let speed = 0;
@@ -332,4 +399,4 @@ const clinic: Story = {
   },
 };
 
-export const stories: Record<StoryName, Story> = { payments, records, patients, fleet, clinic };
+export const stories: Record<StoryName, Story> = { payments, records, patients, cases, fleet, clinic };

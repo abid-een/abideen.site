@@ -65,7 +65,7 @@ main, .contact { position: relative; z-index: 1; }
 
 /* Text over the 3D room gets a darker side to stand on. */
 .journey .pin::before, .stack .pin::before, .project .pin::before { content: ""; position: absolute; inset: 0 48% 0 0; background: linear-gradient(90deg, #08090bd9 35%, #08090b00); }
-.journey { height: 580vh; }
+.journey { height: 690vh; }
 .intro { position: absolute; inset: 64px auto 0 var(--gutter); width: min(47vw, 860px); display: grid; align-content: center; gap: 20px; }
 .intro h1 { font-size: clamp(40px, min(5.3vw, 10.5vh), 104px); letter-spacing: -0.05em; }
 .intro p { color: #d8d4cc; font-size: clamp(17px, 1.3vw, 23px); max-width: 28em; text-wrap: pretty; }

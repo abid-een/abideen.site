@@ -26,6 +26,12 @@ export const industries: { name: string; job?: string; text: string; project?: s
     text: "I wrote Python scripts that moved financial data out of accounting software and into Frappe, for several projects.",
     project: "moving-the-books",
   },
+  {
+    name: "Legal",
+    job: "Cleaning and master data",
+    text: "Scattered legal records with dates in three formats and values buried in HTML. I cleaned them and mapped them to one set of tables.",
+    project: "one-case-one-shape",
+  },
 ];
 
 /** Each domain is one tray in the 3D picture. */
@@ -66,7 +72,7 @@ export const services: { kind: FigureKind; title: string; text: string; tools: s
   },
 ];
 
-export type StoryName = "payments" | "records" | "patients" | "fleet" | "clinic";
+export type StoryName = "payments" | "records" | "patients" | "cases" | "fleet" | "clinic";
 
 export type Project = {
   slug: string;
@@ -237,11 +243,97 @@ WHERE same_name + same_birthday + same_phone >= 2`,
     ],
   },
   {
+    slug: "one-case-one-shape",
+    story: "cases",
+    title: "One case, one shape",
+    line: "Legal records arrive in every format there is. A database wants exactly one.",
+    status: "Done at work",
+    facts: [
+      { title: "What I cleaned", text: "Legal records from scattered places" },
+      { title: "What was wrong", text: "Three date formats, and HTML inside JSON" },
+      { title: "Built with", text: "Python, SQL" },
+    ],
+    steps: [
+      { name: "Collect", text: "The records are scattered, and each source has its own field names and its own idea of a date." },
+      { name: "Unwrap", text: "Some values sit two or three HTML tags deep, inside JSON. The tags come off and the words stay." },
+      { name: "Map", text: "Every field moves to its column in the existing tables: number, title, date and status." },
+      { name: "Keep one", text: "Two sources can describe one case. Nine records here become five cases." },
+    ],
+    sample: "Each group of four plates is one made-up record",
+    chapters: [
+      {
+        title: "Readable for people, useless for a database",
+        text: [
+          "14-03-2025, March 14, 2025 and 2025-03-14 are the same day. Anyone can see that, but a database that stores them as text sorts them wrongly and finds only one of the three.",
+        ],
+      },
+      {
+        title: "What I did",
+        text: [
+          "The legal data I worked with was scattered and badly structured. Dates came in three formats. Sometimes a JSON field held a piece of HTML, with the real value two or three tags deep.",
+          "I cleaned the values, brought them to one standard and mapped them to the tables we already had. Then I did the same master data work as with patients, so that entries about the same thing became one record.",
+          "The real records stay private, so every case on this page is made up.",
+        ],
+      },
+      {
+        title: "Two sources, one row",
+        text: ["Both describe the same case, and hardly a character matches."],
+        table: {
+          caption: "Made-up records, and the row they become",
+          head: ["Source", "Number", "Title", "Filed"],
+          rows: [
+            ["A", "CS/104/2025", "Rao vs. Mehta Traders", "14-03-2025"],
+            ["B", "<b>C.S. No. 104 of 2025</b>", "<p>RAO <i>v/s</i> …", "<li>Filed: <span><b>March 14, 2025…"],
+            ["Kept", "CS-104-2025", "Rao v Mehta Traders", "2025-03-14"],
+          ],
+        },
+      },
+      {
+        title: "The mapping is data, not code",
+        text: ["Each source has a short list that says where it keeps each field. A new source needs a new list, and the cleaning stays the same for all of them."],
+        table: {
+          caption: "Where each source keeps our four fields",
+          head: ["Our column", "Source A", "Source B", "Source C"],
+          rows: [
+            ["number", "caseNo", "case.ref", "number"],
+            ["title", "parties", "case.title", "title"],
+            ["filed_on", "filed", "case.dates", "filing_date"],
+            ["status", "status", "stage", "state"],
+          ],
+        },
+      },
+      {
+        title: "A small version you can run",
+        text: ["Five made-up records from three sources go in. Two cases come out, along with two things a person should look at."],
+        code: {
+          caption: "What it prints",
+          text: `in         5 records from 3 sources
+set aside  source B: unknown date 'soon'
+case       CS-104-2025 | Rao v Mehta Traders | 2025-03-14 | from 2 records
+check      CS-104-2025: sources disagree, disposed or pending
+case       CS-211-2025 | Iyer v Khan & Sons | 2025-06-02 | from 2 records
+out        2 cases`,
+          href: "https://github.com/abid-een/abideen.site/blob/main/examples/one_case_one_shape.py",
+        },
+      },
+      {
+        title: "Rules that keep it honest",
+        text: [],
+        list: [
+          { title: "Read the tags, don’t cut them", text: "An HTML parser finds the words at any depth, and turns &amp; back into &. Cutting text at fixed places breaks when a tag is added." },
+          { title: "Only known dates pass", text: "Three formats are on the list. Anything else is set aside with its reason, because a guessed date looks exactly like a real one." },
+          { title: "The case number is the key", text: "CS/104/2025 and C.S. No. 104 of 2025 both become CS-104-2025, so the two entries meet." },
+          { title: "Disagreements stay visible", text: "One source says pending and the other says disposed. The script reports it and doesn’t pick a winner." },
+        ],
+      },
+    ],
+  },
+  {
     slug: "trucks-on-the-road",
     story: "fleet",
     title: "Trucks on the road",
     line: "One order becomes a truck, a driver, a route, a pile of papers and a bill.",
-    status: "Built for a trucking business",
+    status: "Done at work",
     facts: [
       { title: "What it covers", text: "Trips, freight, fuel, repairs and drivers" },
       { title: "Used on", text: "The office computer and the driver’s phone" },
@@ -260,6 +352,15 @@ WHERE same_name + same_birthday + same_phone >= 2`,
         text: [
           "The customer wants to know where the goods are. Accounts wants the freight amount. The workshop wants to know when the truck was last repaired, and HR wants to know if the driver worked on Sunday.",
           "When each of them keeps a separate register, four people have four answers. This system keeps one.",
+        ],
+      },
+      {
+        title: "Where the data came from",
+        text: ["The client moves goods through several branches. Its name stays private."],
+        list: [
+          { title: "Live data from the site", text: "What was happening now, as it was entered." },
+          { title: "The internal CRM", text: "Who the customer is, and what was agreed with them." },
+          { title: "Branches that work differently", text: "Each branch had its own routes and its own way of doing things. One system had to hold all of them and still give one answer." },
         ],
       },
       {
@@ -379,11 +480,18 @@ GROUP BY t.trip, t.truck, t.km, t.tonnes, t.rate`,
         },
       },
       {
+        title: "Many clinics, one platform",
+        text: [
+          "The platform is multitenant. Every clinic, pharmacy and lab uses the same software, and each one has to see its own data and nobody else’s.",
+          "That decides how the data is handled everywhere. A query that forgets to ask whose record this is would show one clinic’s patients to another, so the question can’t be left to memory.",
+        ],
+      },
+      {
         title: "Two systems, on purpose",
         text: [],
         list: [
           { title: "Django and Flutter for the product", text: "This is the part clinics and patients will open every day. Django holds the data and the rules, and Flutter shows it." },
-          { title: "ERPNext and HRMS for the company", text: "The team behind the platform needs its own portal and its own HR. ERPNext already does that well, so there’s no reason to write it again." },
+          { title: "ERPNext and HRMS for the company", text: "This one is separate from the product. The team behind the platform needs its own portal and its own HR. ERPNext already does that well, so there’s no reason to write it again." },
         ],
       },
       {
@@ -467,7 +575,7 @@ GROUP BY t.trip, t.truck, t.km, t.tonnes, t.rate`,
 
 export const history = [
   { title: "Freelance", text: "A clinic platform in Django and Flutter, and business systems on Frappe and ERPNext" },
-  { title: "Audenberg Technologies, Kalaburagi", text: "Python pipelines, financial data migration, customer and patient master data, MySQL query tuning, and Frappe development" },
+  { title: "Audenberg Technologies, Kalaburagi", text: "Python pipelines, financial data migration, customer, patient and legal master data, a transport system, MySQL query tuning, and Frappe development" },
   { title: "Master of Computer Applications", text: "Sharnbasva University, August 2024" },
   { title: "Bachelor of Commerce", text: "Gulbarga University, November 2022" },
   { title: "Postgraduate executive certificate in data science and AI", text: "IIT Roorkee" },

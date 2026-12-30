@@ -46,6 +46,9 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: ./out
+      # GitHub sometimes lists the upload a few seconds late, and the next step gives up if it isn't there.
+      - name: Wait for the upload to be listed
+        run: sleep 25
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

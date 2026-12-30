@@ -1,20 +1,25 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import * as THREE from "three";
+import type * as THREE from "three";
 import type { StoryName } from "@/lib/content";
-import { clamp, studioLight, type Room } from "@/lib/studio";
+import { asked, createFilm, needsFilm, type FilmName } from "@/lib/film";
+import { calm, scripted } from "@/lib/motion";
+import type { Room } from "@/lib/studio";
+
+const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 
 /**
  * The 3D picture behind the page. On the home page it follows [data-journey], [data-stack] and
  * [data-finale]. On a project page it tells that project's story along [data-steps].
+ * Devices that are too slow for 3D, or have none, get recordings of the same scenes.
  */
 export function Stage({ story }: { story?: StoryName }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const canvas = ref.current;
-    if (!canvas) return;
+    if (!canvas || !scripted()) return;
     const track = document.querySelector<HTMLElement>("[data-journey]");
     const shelf = document.querySelector<HTMLElement>("[data-stack]");
     const project = document.querySelector<HTMLElement>("[data-steps]");
@@ -25,14 +30,12 @@ export function Stage({ story }: { story?: StoryName }) {
     const captions = [...document.querySelectorAll<HTMLElement>("[data-caption]")];
     const labels = [...document.querySelectorAll<HTMLElement>("[data-label]")];
     const kinds = [...document.querySelectorAll<HTMLElement>("[data-kind]")];
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const still = calm();
+    document.documentElement.dataset.run = "";
 
     let renderer: THREE.WebGLRenderer | null = null;
-    try {
-      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
-    } catch {
-      // The page still reads well without the picture.
-    }
+    let quality: { light: boolean } | null = null;
+    let films: Partial<Record<FilmName, ReturnType<typeof createFilm>>> | null = null;
     let sculptures: Awaited<ReturnType<typeof import("@/lib/sculptures").createSculptures>>["render"] | null = null;
     let blocks: Awaited<ReturnType<typeof import("@/lib/stackScene").createStack>> | null = null;
     let swarm: ReturnType<typeof import("@/lib/swarm").createSwarm> | null = null;
@@ -48,8 +51,11 @@ export function Stage({ story }: { story?: StoryName }) {
     let blocksReady = false;
     // How much of the screen's own sharpness to draw. Slow computers get less of it, and keep moving smoothly.
     let sharp = 1;
-    let slow = 0;
+    let slow = 16;
     let steady = 0;
+    let since = 0;
+    let drew = false;
+    const live = asked() === "3d";
     let stage = -1;
     let gone = false;
     const pointer = { x: 0, y: 0 };
@@ -84,23 +90,66 @@ export function Stage({ story }: { story?: StoryName }) {
     };
     /** Fades the canvas in over the still picture. */
     const drawn = (name: string) => {
+      drew = true;
       if (canvas.dataset.drawn) return;
       canvas.dataset.drawn = name;
+      uncover();
+    };
+    const uncover = () => canvas.parentElement?.querySelector(".poster")?.classList.add("gone");
+    /** Gives up on live 3D and plays the recordings. */
+    const switchToFilm = () => {
+      if (films) return;
+      films = {};
+      sculptures = blocks = swarm = null;
+      delete canvas.dataset.drawn;
+      renderer?.dispose();
+      renderer = null;
+      canvas.parentElement?.querySelector(".hint")?.remove();
+      try {
+        sessionStorage.setItem("film", "1");
+      } catch {
+        // Without storage, the next page finds out by itself.
+      }
+      request();
+    };
+    const film = (name: FilmName) => (films![name] ??= createFilm(name, canvas, still, uncover));
+
+    /** Draws less when frames come too slowly: first fewer dots, then no reflection, then the recordings. */
+    const pace = (gap: number, now: number) => {
+      if (!drew || live || gap < 1 || gap > 1500 || !(story || blocksReady)) {
+        since = now;
+        steady = 0;
+        return;
+      }
+      slow = slow * 0.9 + gap * 0.1;
+      steady++;
+      if (steady < 5 || (steady < 45 && now - since < 1500)) return;
+      if (slow > 120 || (quality?.light && slow > 60)) return switchToFilm();
+      if (slow > 22 && sharp > 0.65) {
+        sharp *= 0.8;
+        setSize();
+      } else if (slow > 32 && quality) quality.light = true;
+      else return;
+      since = now;
+      steady = 0;
+      slow = 20;
+    };
+
+    /** Marks the group of tools that stands up, or none for -1. */
+    const pick = (next: number) => {
+      if (next === kind) return;
+      kind = next;
+      kinds.forEach((el, i) => el.classList.toggle("on", i === kind));
+      shelf?.querySelector("dl")?.classList.toggle("busy", kind >= 0);
     };
 
     const draw = (now: number) => {
       frame = 0;
       const gap = now - last;
-      if (gap > 1 && gap < 200 && canvas.dataset.drawn) {
-        slow = slow * 0.95 + Math.min(gap, 50) * 0.05;
-        if (++steady > 45 && slow > 22 && sharp > 0.65) {
-          sharp *= 0.8;
-          steady = 0;
-          slow = 16;
-          setSize();
-        }
-      }
-      const delta = Math.min(0.04, (now - last) / 1000 || 0.016);
+      pace(gap, now);
+      drew = false;
+      // Slow devices take bigger steps, so that everything still moves at its real speed.
+      const delta = Math.min(0.1, (now - last) / 1000 || 0.016);
       last = now;
       time = still ? 2 : time + delta;
       tilt.vx += ((pointer.x - tilt.x) * 38 - tilt.vx * 6) * delta;
@@ -148,7 +197,7 @@ export function Stage({ story }: { story?: StoryName }) {
       // On a phone the tiles stay where they are, so the text above them waits until it has arrived.
       if (words && row) words.style.setProperty("--here", height > width ? String(clamp(1 - row.top / (height * 0.12))) : "1");
       // Shadows move slowly, so most frames can keep the last ones.
-      if (renderer) renderer.shadowMap.needsUpdate = count++ % (stage > 1 && opening ? 2 : 3) === 0;
+      if (renderer) renderer.shadowMap.needsUpdate = count++ % (quality?.light ? 12 : stage > 1 && opening ? 2 : 3) === 0;
       if (renderer && sculptures && warm) {
         // Draw the move between two models once before it's needed. The real frame below covers it.
         warm = false;
@@ -162,15 +211,35 @@ export function Stage({ story }: { story?: StoryName }) {
       } else if (renderer && blocks && row && row.top < height && row.bottom > 0) {
         // Groups take turns to stand up until the pointer picks one.
         const next = hovered >= 0 ? hovered : still || row.top > height * 0.3 ? -1 : Math.floor(time / 2.6) % kinds.length;
-        if (next !== kind) {
-          kind = next;
-          kinds.forEach((el, i) => el.classList.toggle("on", i === kind));
-        }
+        pick(next);
         blocks(renderer, { width, height, time, delta, pointerX: pointer.x, pointerY: pointer.y, group: kind, still, room: rooms.stack });
       } else if (renderer && swarm && middle && middle.bottom > 0) {
         const step = Math.min(3, Math.floor(clamp(-middle.top / (middle.height - height)) * 4));
         swarm(renderer, { width, height, time, delta, step, title: clamp(middle.top / height), pointerX: pointer.x, pointerY: pointer.y, labels, still, steps: rooms.steps, opening: rooms.opening });
         drawn("project");
+      }
+      if (films) {
+        const shelved = !!row && row.top < height && row.bottom > 0 && !opening && !ending;
+        if (track && box) {
+          const goal = Math.round(clamp(-box.top / (box.height - height)) * captions.length);
+          film("home").show(opening || ending, opening ? goal : 0);
+        }
+        if (row && (films.stack || row.top < height * 2)) {
+          const stack = film("stack");
+          stack.show(shelved);
+          const next = still || !shelved ? -1 : Math.floor(stack.time() / 2.6) % kinds.length;
+          pick(next);
+        }
+        if (story && middle) {
+          const told = film(story);
+          const step = Math.min(3, Math.floor(clamp(-middle.top / (middle.height - height)) * 4));
+          told.show(middle.bottom > 0, middle.top > height * 0.35 ? 0 : step + 1);
+          told.labels(step, width, height).forEach((spot, i) => {
+            if (!labels[i]) return;
+            labels[i].style.opacity = spot ? "1" : "0";
+            if (spot) labels[i].style.transform = `translate(${spot[0]}px, ${spot[1]}px) translate(-50%, -50%)`;
+          });
+        }
       }
       if (!still && !gone) request();
     };
@@ -188,7 +257,7 @@ export function Stage({ story }: { story?: StoryName }) {
       request();
     };
     const grab = (event: PointerEvent) => {
-      if (story || still || event.button || (event.target as Element).closest("a, button, nav, .stack")) return;
+      if (story || still || films || event.button || (event.target as Element).closest("a, button, nav, .stack")) return;
       Object.assign(play, { down: true, at: performance.now(), x: event.clientX, moved: 0, speed: 0 });
       pointer.x = (event.clientX / width) * 2 - 1;
       pointer.y = 1 - (event.clientY / height) * 2;
@@ -217,40 +286,53 @@ export function Stage({ story }: { story?: StoryName }) {
       pointer.y = 1 - (event.clientY / height) * 2;
     };
 
-    if (renderer) {
-      renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.12;
-      renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFShadowMap;
-      renderer.shadowMap.autoUpdate = false;
-      const light = studioLight(renderer);
-      const compile = (scene: THREE.Scene, camera: THREE.Camera) => renderer.compileAsync(scene, camera);
+    const start = async () => {
+      if (needsFilm()) return switchToFilm();
+      const [three, studio] = await Promise.all([import("three"), import("@/lib/studio")]);
+      if (gone) return;
+      const made = new three.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
+      renderer = made;
+      quality = studio.quality;
+      made.toneMapping = three.ACESFilmicToneMapping;
+      made.toneMappingExposure = 1.12;
+      made.shadowMap.enabled = true;
+      made.shadowMap.type = three.PCFShadowMap;
+      made.shadowMap.autoUpdate = false;
+      setSize();
+      const light = studio.studioLight(made);
+      const compile = (scene: THREE.Scene, camera: THREE.Camera) => made.compileAsync(scene, camera);
       const ready = () => {
         if (!gone) request();
       };
       if (story) {
-        import("@/lib/swarm").then(({ createSwarm }) => {
-          swarm = createSwarm(light, story);
-          ready();
-        }, console.error);
-      } else {
-        // One thing at a time: the opening scene, then its moves, then the stack further down.
-        (async () => {
-          const { createSculptures } = await import("@/lib/sculptures");
-          const { render, finish } = await createSculptures(light, compile);
-          sculptures = render;
-          ready();
-          // Names on the tiles look best in the page's font, but don't have to wait for it for ever.
-          await document.fonts.load('600 100px "Geologica Variable"', "Python").catch(() => null);
-          const { createStack } = await import("@/lib/stackScene");
-          const stackScene = await createStack(light, compile);
-          blocks = stackScene;
-          await finish();
-          warm = true;
-          blocksReady = true;
-        })().catch(console.error);
+        const { createSwarm } = await import("@/lib/swarm");
+        swarm = createSwarm(light, story);
+        ready();
+        return;
       }
-    }
+      // One thing at a time: the opening scene, then its moves, then the stack further down.
+      const { createSculptures } = await import("@/lib/sculptures");
+      const { render, finish } = await createSculptures(light, compile);
+      sculptures = render;
+      ready();
+      // Names on the tiles look best in the page's font, but don't have to wait for it for ever.
+      await document.fonts.load('600 100px "Geologica Variable"', "Python").catch(() => null);
+      const { createStack } = await import("@/lib/stackScene");
+      const stackScene = await createStack(light, compile);
+      blocks = stackScene;
+      await finish();
+      warm = true;
+      blocksReady = true;
+    };
+    const lost = (event: Event) => {
+      event.preventDefault();
+      switchToFilm();
+    };
+    canvas.addEventListener("webglcontextlost", lost);
+    start().catch((error) => {
+      console.error(error);
+      if (!gone) switchToFilm();
+    });
     const enter = (event: Event) => {
       hovered = kinds.indexOf(event.currentTarget as HTMLElement);
     };
@@ -286,6 +368,8 @@ export function Stage({ story }: { story?: StoryName }) {
         el.removeEventListener("pointerenter", enter);
         el.removeEventListener("pointerleave", leave);
       });
+      canvas.removeEventListener("webglcontextlost", lost);
+      Object.values(films ?? {}).forEach((entry) => entry.remove());
       renderer?.dispose();
     };
   }, [story]);

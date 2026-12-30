@@ -1,5 +1,8 @@
 import * as THREE from "three";
 
+/** Set to light on slow devices: no reflection in the floor, and the room behind is drawn less often. */
+export const quality = { light: false };
+
 /** The part of the screen that has no text on it, as fractions of the canvas height. Used on phones. */
 export type Room = { top: number; bottom: number };
 
@@ -304,7 +307,7 @@ export function buildSet(scene: THREE.Scene, floorY: number, size: number) {
     renderer.getDrawingBufferSize(screen).multiplyScalar(0.5).ceil();
     const resized = target.width !== screen.x || target.height !== screen.y;
     if (resized) target.setSize(screen.x, screen.y);
-    if (resized || count++ % 2 === 0 || !now.equals(seen)) {
+    if (resized || count++ % (quality.light ? 3 : 2) === 0 || (!quality.light && !now.equals(seen))) {
       seen.copy(now);
       uTime.value = time;
       const { needsUpdate } = renderer.shadowMap;
@@ -316,6 +319,11 @@ export function buildSet(scene: THREE.Scene, floorY: number, size: number) {
       renderer.setRenderTarget(null);
       camera.layers.set(0);
       renderer.shadowMap.needsUpdate = needsUpdate;
+    }
+    if (quality.light) {
+      gloss.visible = false;
+      renderer.render(scene, camera);
+      return;
     }
     // The floor is polished: draw the models upside down under it, then lay that over the room.
     renderer.getDrawingBufferSize(screen).multiplyScalar(0.5).ceil();

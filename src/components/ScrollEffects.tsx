@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { calm, scripted } from "@/lib/motion";
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 
@@ -11,14 +12,18 @@ const clamp = (v: number) => Math.min(1, Math.max(0, v));
  */
 export function ScrollEffects() {
   useEffect(() => {
+    if (!scripted()) return;
     const steps = document.querySelector<HTMLElement>("[data-steps]");
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const still = calm();
 
     const links = [...document.querySelectorAll<HTMLAnchorElement>('.nav nav a[href^="#"]')];
     const places = links.map((link) => document.querySelector(link.hash));
     let active = -1;
     const update = () => {
-      const here = places.findLastIndex((place) => place && place.getBoundingClientRect().top < innerHeight * 0.4);
+      let here = -1;
+      places.forEach((place, i) => {
+        if (place && place.getBoundingClientRect().top < innerHeight * 0.4) here = i;
+      });
       links.forEach((link, i) => {
         const box = places[i]?.getBoundingClientRect();
         if (i === here && box && box.bottom > 0) link.setAttribute("aria-current", "true");

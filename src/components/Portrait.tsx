@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { calm, scripted } from "@/lib/motion";
 import { portraitRows, portraitWidth } from "@/lib/portrait";
 
 const height = portraitRows.length;
@@ -58,9 +59,9 @@ export function Portrait() {
 
   useEffect(() => {
     const canvas = ref.current;
-    const gl = canvas?.getContext("webgl", { antialias: false });
+    const gl = scripted() && canvas?.getContext("webgl", { antialias: false });
     if (!canvas || !gl) return;
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const still = calm();
 
     const dots: { x: number; y: number; level: number; dx: number; dy: number; vx: number; vy: number; ox: number; oy: number; wait: number }[] = [];
     portraitRows.forEach((row, y) => {

@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/geologica/wght.css";
 import "./globals.css";
+import { Motion } from "@/components/Motion";
+import { setup } from "@/lib/motion";
 
 const title = "Syed Zain Ul Abideen Bukhari, Data Engineer";
 const description =
@@ -21,8 +23,15 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
-      <body>{children}</body>
+    // The script below adds to <html> before React starts, so React must not expect it to be empty.
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: setup }} />
+      </head>
+      <body>
+        {children}
+        <Motion />
+      </body>
     </html>
   );
 }
